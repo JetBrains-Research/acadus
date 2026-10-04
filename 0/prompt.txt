@@ -1,0 +1,129 @@
+<task-notification>
+<task-id>a0084a3e3278b92df</task-id>
+<tool-use-id>toolu_01DHsdvyvRDkWyNPvViDRRVF</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/fbe99a00-3f7c-4155-8afe-ebab5ec79b38/tasks/a0084a3e3278b92df.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore Overleaf push/sync implementation" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>## Searched
+
+- "Overleaf git push adapter implementation for syncing LaTeX project files" → found OverleafSyncAdapter.kt with push method, plus related test and action files
+
+## Read
+
+- `src/main/kotlin/com/jetbrains/acadus/adapters/OverleafSyncAdapter.kt:1-382` (complete implementation of push and file collection logic)
+
+## Findings
+
+[1] **OverleafSyncAdapter.kt:62-125** — Main push entry point that handles retry logic and file collection
+```kotlin
+open fun push(indicator: ProgressIndicator): OverleafSyncResult {
+    val ps = AcadusProjectSettings.getInstance(project).also { it.ensureSeeded() }.state
+    if (ps.overleafRemoteUrl.isBlank()) {
+        return OverleafSyncResult(success = false, error = "Overleaf is not connected")
+    }
+    val baseDir = projectBaseDir() ?: return OverleafSyncResult(success = false, error = "No project directory")
+    val manuscriptDir = File(baseDir, ps.manuscriptRoot.ifBlank { "paper/" })
+    val extras = extraDependencyFiles(baseDir, ps)        // &lt;-- pulls non-manuscript files
+    val syncRoot = widenToSyncRoot(manuscriptDir, extras)  // &lt;-- determines push boundary
+    val shadowDir = shadowCloneDir(baseDir)
+    val authUrl = authenticatedUrl(ps.overleafRemoteUrl)
+
+    repeat(MAX_PUSH_ATTEMPTS) { attempt -&gt;
+        try {
+            // Merge remote first to detect conflicts before pushing
+            val merge = mergeRemoteIntoLocal(shadowDir, syncRoot, localSyncEntries(manuscriptDir, extras), ps, indicator)
+            // ... re-scan after merge, then git add/commit/push to "main" branch
+            copyEntriesToShadow(syncRoot, localSyncEntries(manuscriptDir, extraDependencyFiles(baseDir, ps)), shadowDir)
+            runGit(shadowDir, indicator, "add", "-A")
+            runGit(shadowDir, indicator, "push", authUrl, "HEAD:main")
+        }
+    }
+}
+```
+**Key behavior:** Push does NOT walk all `.tex` files or follow `\input`/`\include` references. Instead, it uses a **manifest-driven model**:
+
+[2] **OverleafSyncAdapter.kt:268-301** — File collection: manuscript + generated values file + figures from ProvenanceGraph
+```kotlin
+private fun localSyncEntries(manuscriptDir: File, extras: List&lt;File&gt;): List&lt;File&gt; {
+    val fromManuscript = if (manuscriptDir.exists()) {
+        manuscriptDir.walkTopDown()
+            .onEnter { it.name != ".git" }
+            .filter { it.isFile &amp;&amp; !isBuildArtifact(it) }
+            .toList()
+    } else emptyList()
+    return (fromManuscript + extras).distinct()
+}
+
+private fun extraDependencyFiles(baseDir: File, ps: AcadusProjectSettings.State): List&lt;File&gt; {
+    val manuscriptDir = File(baseDir, ps.manuscriptRoot.ifBlank { "paper/" })
+    val files = mutableListOf&lt;File&gt;()
+
+    // 1. Generated values file (configurable, defaults to "acadus-values.tex")
+    val valuesFile = File(baseDir, ps.generatedValuesPath.ifBlank { "acadus-values.tex" })
+    if (valuesFile.exists()) files.add(valuesFile)
+
+    // 2. Figure artifacts from the provenance graph, filtered to FIGURE kind only
+    val graph = project.service&lt;ProvenanceGraphService&gt;().graph()
+    for (producer in graph.producers) {
+        for (artifact in producer.artifacts) {
+            if (artifact.kind != ArtifactKind.FIGURE) continue
+            val f = File(baseDir, artifact.path)
+            if (f.exists()) files.add(f)
+        }
+    }
+
+    return files.distinct().filterNot { isAncestorOrSelf(manuscriptDir, it) }
+}
+```
+
+[3] **OverleafSyncAdapter.kt:303-322** — Sync root widening: dynamically adjusts boundary to include all dependencies
+```kotlin
+/** Widens [manuscriptDir] to the closest ancestor that also contains every file in [extras]. */
+private fun widenToSyncRoot(manuscriptDir: File, extras: List&lt;File&gt;): File =
+    extras.fold(manuscriptDir) { acc, f -&gt; commonAncestor(acc, f.parentFile ?: acc) }
+
+private fun commonAncestor(a: File, b: File): File {
+    var cur = a
+    while (!isAncestorOrSelf(cur, b)) {
+        cur = cur.parentFile ?: return cur
+    }
+    return cur
+}
+```
+**Behavior:** If the manuscript is `paper/main.tex` and figures are at `figures/`, the sync root widens to the project root so `../figures` references resolve on Overleaf.
+
+[4] **OverleafSyncAdapter.kt:324-340** — Build artifact exclusion (does NOT exclude all `.tex` files)
+```kotlin
+private val buildArtifactSuffixes = listOf(
+    ".aux", ".log", ".fls", ".fdb_latexmk", ".out", ".toc", ".lof", ".lot",
+    ".bbl", ".blg", ".bcf", ".run.xml", ".nav", ".snm", ".vrb", ".synctex.gz"
+)
+
+private fun isBuildArtifact(file: File): Boolean {
+    val lower = file.name.lowercase()
+    if (buildArtifactSuffixes.any { lower.endsWith(it) }) return true
+    if (lower.endsWith(".pdf")) {
+        return File(file.parentFile, file.nameWithoutExtension + ".tex").exists()
+    }
+    return false
+}
+```
+
+## Notes
+
+**The push implementation does NOT:**
+- Walk all `.tex` files or follow `\input`, `\include`, `\subfile` references
+- Hardcode a single main file (it pushes all `.tex` files in the manuscript directory by default)
+- Use a file-list config to govern inclusion/exclusion
+
+**Instead, it uses a manifest-based model:**
+1. **Push all files in `manuscriptRoot`** (default `paper/`, configurable via `ps.manuscriptRoot`) *except* LaTeX build artifacts
+2. **Include provenance-graph-tracked artifacts:** the generated values file (`acadus-values.tex`, configurable) + all FIGURE-kind artifacts from `ProvenanceGraphService.graph().producers[].artifacts[]`
+3. **Dynamically widen sync root** to the least common ancestor of the manuscript and all extra files, so relative references stay valid on Overleaf's flat root
+
+The architecture assumes the provenance graph is the source of truth for which figures to push — **not** static LaTeX parsing. This is intentional: it means only *tracked* outputs are included, not all figures referenced in `.tex` files.
+
+Confidence: high. Full implementation is in OverleafSyncAdapter.kt; configuration lives in AcadusProjectSettings (manuscriptRoot, generatedValuesPath, overleafRemoteUrl).</result>
+<usage><subagent_tokens>19195</subagent_tokens><tool_uses>3</tool_uses><duration_ms>69252</duration_ms></usage>
+</task-notification>
