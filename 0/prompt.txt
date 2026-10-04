@@ -1,0 +1,1 @@
+do you see the vision for the app in general? a lot of these features are not even really needed for everything to work properly. I think you can just delete the issues on github and then we can just start to build a bunch of features that are actually needed after having fixed the bugs. and improving overall ux and onboarding.
