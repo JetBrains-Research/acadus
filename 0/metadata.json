@@ -1,0 +1,65 @@
+{
+  "cli_version": "0.11.3",
+  "checkpoint_id": "01M43NTVD2V98K7F3EXY4XTF63",
+  "session_id": "bd859523-3ef6-42a2-8c3b-0ccfd4e2a529",
+  "strategy": "manual-commit",
+  "created_at": "2026-10-04T14:42:07.06432Z",
+  "branch": "feature/ui-ux",
+  "checkpoints_count": 2,
+  "save_step_count": 3,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "accf1c0a15f8",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 783,
+    "cache_creation_tokens": 804540,
+    "cache_read_tokens": 171481126,
+    "output_tokens": 412176,
+    "api_call_count": 381,
+    "subagent_tokens": {
+      "input_tokens": 0,
+      "cache_creation_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "api_call_count": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 9
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 324,
+      "user_lines_removed": 0,
+      "agent_lines_added": 1872,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/settings.json": 90,
+        ".claude/settings.local.json": 51,
+        "src/screenshotUiTest/kotlin/com/jetbrains/acadus/screenshot/AcadusScreenshotUiTest.kt": 183
+      }
+    },
+    {
+      "checkpoint_number": 4,
+      "user_lines_added": 324,
+      "user_lines_removed": 0,
+      "agent_lines_added": 1872,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/settings.json": 90,
+        ".claude/settings.local.json": 51,
+        "src/screenshotUiTest/kotlin/com/jetbrains/acadus/screenshot/AcadusScreenshotUiTest.kt": 183
+      }
+    }
+  ]
+}
