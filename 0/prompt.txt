@@ -1,0 +1,138 @@
+<task-notification>
+<task-id>a809f30785354c1ce</task-id>
+<tool-use-id>toolu_01ENMw1HWfHvNdu8b83NDtdk</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/fbe99a00-3f7c-4155-8afe-ebab5ec79b38/tasks/a809f30785354c1ce.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore multi-file LaTeX project modeling" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>## Summary
+
+I've identified comprehensive multi-file LaTeX support in the Acadus plugin. Here are the findings:
+
+---
+
+## Searched
+
+- "LaTeX \input \include file resolution and multi-file tex project handling" → top hits in: `src/main/kotlin/com/jetbrains/acadus/engine/latex/`, `adapters/`
+- "manifest parser bindings extracted from tex files with location tracking which file" → narrowed to engine layer; found LaTeXBindingParser and ProvenanceModel
+
+## Read
+
+- `/src/main/kotlin/com/jetbrains/acadus/engine/latex/LaTeXProjectService.kt:1-180` (why: root document resolution, \input/\include regex patterns, include-closure traversal)
+- `/src/main/kotlin/com/jetbrains/acadus/engine/latex/LaTeXBindingParser.kt:1-200` (why: how bindings capture `manuscriptPath` for each file)
+- `/src/test/kotlin/com/jetbrains/acadus/LaTeXBindingParserTest.kt:160-195` (why: test confirming multi-file binding extraction)
+
+## Findings
+
+**[1] Root Document Resolution &amp; Include Tree Traversal**  
+`src/main/kotlin/com/jetbrains/acadus/engine/latex/LaTeXProjectService.kt:44-86`
+
+```kotlin
+/**
+ * V1: Resolve the root document for a given .tex file.
+ *
+ * Precedence:
+ * 1. File's own % !TEX root magic comment.
+ * 2. Project setting latexRootDocument when set.
+ * 3. Reverse include-closure: find the root whose closure contains this file.
+ * 4. The file itself if it contains \documentclass; otherwise null.
+ */
+fun resolveRootFor(file: VirtualFile): VirtualFile? {
+    // ... implementation with magic comment, project settings, reverse include-closure
+}
+
+fun resolveIncludedFiles(rootFile: VirtualFile): List&lt;VirtualFile&gt; {
+    val result = mutableListOf&lt;VirtualFile&gt;()
+    val visited = mutableSetOf&lt;String&gt;()
+    collectIncludes(rootFile, result, visited)
+    return result
+}
+```
+
+and at lines 112-152:
+```kotlin
+private fun collectIncludes(file: VirtualFile, result: MutableList&lt;VirtualFile&gt;, visited: MutableSet&lt;String&gt;) {
+    // Regex patterns for \input{}, \include{}, \subfile{}, \import{}, \subimport{}
+    val inputPattern = Regex("""\\(?:input|include|subfile)\s*\{([^}]+)\}""")
+    val importPattern = Regex("""\\(?:import|subimport)\s*\{([^}]*)\}\s*\{([^}]+)\}""")
+    
+    // Recursively resolves relative paths and included files
+}
+```
+
+**[2] Binding Location Tracking in Multi-File Projects**  
+`src/main/kotlin/com/jetbrains/acadus/model/ProvenanceModel.kt:34-41`
+
+```kotlin
+@Serializable
+data class Binding(
+    val artifactId: String,
+    val manuscriptPath: String,  // &lt;-- Stores which file (e.g., "paper/sections/results.tex")
+    val startOffset: Int,
+    val endOffset: Int,
+    val kind: ArtifactKind,
+    val renderedText: String? = null
+)
+```
+
+Each binding extracted by `LaTeXBindingParser.parseFile()` (line 68) captures the file's relative path:
+```kotlin
+override fun parseFile(file: VirtualFile): BindingParseResult {
+    val content = String(file.contentsToByteArray(), Charsets.UTF_8)
+    return parseContent(content, relativePath(file))  // &lt;-- manuscriptPath set here
+}
+
+private fun parseValueMacros(content: String, manuscriptPath: String, bindings: MutableList&lt;Binding&gt;) {
+    for (match in VALUE_MACRO.findAll(content)) {
+        val artifactId = match.groupValues[1]
+        bindings.add(Binding(
+            artifactId = artifactId,
+            manuscriptPath = manuscriptPath,  // &lt;-- File path stored
+            startOffset = match.range.first,
+            ...
+        ))
+    }
+}
+```
+
+**[3] Proven Test Case: Multi-File Binding Extraction**  
+`src/test/kotlin/com/jetbrains/acadus/LaTeXBindingParserTest.kt:167-195`
+
+```kotlin
+fun testMultiFileBindings() {
+    myFixture.addFileToProject("paper/main.tex", """
+        \documentclass{article}
+        \input{paper/sections/results}
+    """)
+    myFixture.addFileToProject("paper/sections/results.tex", """
+        \section{Results}
+        % acadus:figure id=fig_loss
+        \includegraphics{figures/loss.pdf}
+        
+        The accuracy is \acadusvalue{acc}.
+    """)
+
+    val parser = LaTeXBindingParser(project)
+    val result = parser.parseAll()
+
+    val valueBindings = result.bindings.filter { it.kind == ArtifactKind.VALUE }
+    assertEquals("acc", valueBindings[0].artifactId)
+    assertTrue("Value binding from included file",
+        valueBindings[0].manuscriptPath.contains("results.tex"))
+}
+```
+
+---
+
+## Notes
+
+**Multi-file support status: FULLY PRESENT and actively used.**
+
+- ✅ **Main tex file concept**: `LaTeXProjectService.findRootDocument()` and `resolveRootFor(file)` implement a 4-level precedence to identify the root document in a multi-file project.
+- ✅ **Included/child file tracking**: `resolveIncludedFiles(rootFile)` recursively traverses `\input{}`, `\include{}`, `\subfile{}`, `\import{}`, and `\subimport{}` directives to build the full include tree.
+- ✅ **Binding location tracking**: Each `Binding` object stores `manuscriptPath` (the relative file path where the binding appears), persisted in the provenance model.
+- ✅ **Usage in propagation**: `PropagationService.kt` lines 245–280 use `binding.manuscriptPath` to locate and rewrite prose around changed values across files.
+
+**Confidence: High.** The implementation is well-tested (test case covers main.tex → included file → binding extraction), actively used in propagation logic, and serialized in the manifest model. There is no support yet for "follow the LaTeX \input/\include chain to rewrite" UI navigation, but all plumbing for multi-file handling is in place.</result>
+<usage><subagent_tokens>29008</subagent_tokens><tool_uses>9</tool_uses><duration_ms>84485</duration_ms></usage>
+</task-notification>
