@@ -1,0 +1,9 @@
+With the current implementation there is basically no propper for multi-file latex papers which happens in a lot of cases. for example cases where the paper is divided into sections and each section could be a single latex file. 
+
+things that should work with these.
+
+1. the latex viewer, clicking on the corresponding section on the pdf viewer (split by split view) should open the corresponding text file but not change the position of pdf viewer. consistent with how overleaf does it
+
+2. with the overleaf integration I think the current implementation does not support this multi-file properly as in it does not push the files from the multi file.
+
+there might be things that I've missed in terms of multi-file latex, address those as well. create a new branch and work in that. commit in small chunks.
