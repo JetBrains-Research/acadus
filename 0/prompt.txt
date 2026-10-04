@@ -185,3 +185,7 @@ alrighty, push both branches and then create pull requests for both
 ---
 
 please create a distribution that I can install into pycharm
+
+---
+
+actually, now that you've also seen the documentation pages and the docs website for acadus-kb, I think it might make sense to create a structure similar to this for the acadus plugin. Just to keep the themes consistent maybe have another look and let's both updae the docs as well as the deployment of the documentation page and also let's link to the docs link for acadus-kb Basically let's start to make the the ecosystem consistent. You can directly push this to main.
