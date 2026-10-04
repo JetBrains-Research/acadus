@@ -162,3 +162,18 @@ Besides that I would like you to write a vision document outlining super short t
     - M06 (#33–#38): reviews.
     - Prerequisites: M02.01 schema v2 with typed IDs, M02.02 event log + indexed store :355, M02.03 provider interfaces.
 </agent-message>
+
+---
+
+in the vision doc, there should also be arrows going back from the implementation, experimentation, and analysis to the ideation phase.
+
+For projects using the acadus-kb tool the claude.md and the skills directory should get update with the acadus kb skill.
+
+as for the identified bugs, yes these should be fixed, please do so.
+
+as for decisions
+1. I agree
+2. yeah one makes sense also because we also don't support multi-tenancy in the kb project anyway
+3. sure, litearture is fine but it should be configurable in acadus configuration.
+
+and then start implementing the feature inside a new feature branch. in logical intervals commit and we'll take it from there.
