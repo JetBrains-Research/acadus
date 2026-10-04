@@ -1,0 +1,107 @@
+<task-notification>
+<task-id>add3894798f5e9a52</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/26462cdb-5069-48f4-b06d-9189c20bda5c/tasks/add3894798f5e9a52.output</output-file>
+<status>completed</status>
+<summary>Agent "Audit UX/onboarding/quality issues" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>## #6 Redesign provenance and stale-impact UX
+
+**Status: not started.** There are some pieces to build on, but the UX this issue asks for doesn't exist yet.
+
+**What exists**
+- Tabs in the tool window (`ui/AcadusToolWindowFactory.kt:102-128`): Provenance Graph (typed `AcadusNode` tree, double-click navigates, :39-46), Stale Artifacts, Unbound, Runs (`JBTable`), Overleaf, Zotero, Skill Registry.
+- The Stale and Unbound tabs are plain `JList&lt;String&gt;` (:81-83, :233, :165). They have no filtering, no navigation and no row type.
+- Bug: the stale Got-It tooltip says "Double-click a row to navigate" (:238), but `staleList` has no mouse listener.
+- The status model is thin: `StaleStatus(artifactId, reason)` (`model/ProvenanceModel.kt:60-62`). `Fingerprint` stores only an aggregate `inputsHash`, with no hash per input (:44-51).
+- `ExplainFreshnessDialog` is **dead code**. Nothing constructs it. It shows only current hashes, because recorded hashes per input aren't stored (`ExplainFreshnessDialog.kt:50`).
+- `StalenessDetector.computeStatus` returns the first matching reason only (`engine/StalenessDetector.kt:102-147`). `ProvenanceGraphService.dependentsOf` (:89) exists for impact walks.
+
+**Gaps against the issue**
+- Typed rows that can be filtered and navigated: missing.
+- Why an artifact is stale, and which inputs and hashes changed: missing (no stored hash per input).
+- Affected manuscript locations and downstream producers: not computed for the stale view.
+- Estimated runtime: missing. `RunRecord.durationMs` exists but isn't used for this.
+- Timeline from production through commit: missing.
+
+**Steps**
+1. Store a hash per input in `Fingerprint`, and add a `StaleExplanation` (all reasons, changed inputs, affected bindings, downstream producers, last duration) to the detector. **M**
+2. Replace the Stale and Unbound lists with typed `JBTable` or tree rows that support filtering, navigation, a context menu and Regenerate for a row. **M**
+3. Rebuild Explain Freshness on top of `StaleExplanation`, and hook it into the context menu, the gutter and the tool window. **S-M**
+4. Add an artifact timeline (run records, fingerprints and git commits). This depends on #4. **M-L**
+
+**Coupling:** the typed row model from step 1 should be the shared row type for #3 (health center), #57 (drift rows) and #16 (problem model). The timeline depends on #4 (run records v2) and #11 (typed IDs), and #52 needs repository-aware hashes.
+
+## #8 Onboarding and documentation-contract coverage
+
+**Status: partial.** The checklist works, the learning course is a stub, and there are no contract tests.
+
+**What exists**
+- The learning course is fully commented out (`ift/AcadusLearningCourse.kt:27-44`, TODO at :41). Its extension point is also commented out in `META-INF/acadus-ift.xml`, and `bundledPlugin("training")` is not in `build.gradle.kts`.
+- `GetStartedPanel` has 6 steps, but only steps 1, 2 and 4 have links. Step 3 has the label "Open manuscript" but `actionId=null` (:48-50).
+- Bug: the links fire with `DataContext.EMPTY_CONTEXT` (`GetStartedPanel.kt:120`). That makes `e.project` null, so Initialize, Register and Regenerate return without doing anything (`InitializeAcadusProjectAction.kt:26`, `RegisterProducerAction.kt:33-34`).
+- Sample projects: `python/examples/iris-classification` and `python/examples/acadus-demo-latex` are tracked, including committed build outputs (`out/`, `.aux`, `.fdb_latexmk`, run logs). There is no fixture for common failures. `src/test/testData` holds only manifests and `iris.csv`.
+- No test checks plugin.xml registrations or the docs.
+
+**Mismatches between docs and code**
+- `quickstart.md:24` refers to **Acadus: Bind as Value**. No such action exists; only `Acadus.BindFigure` does.
+- `quickstart.md:28` says to "use the gutter icon" to regenerate. The line marker has no navigation handler (`LaTeXProvenanceLineMarkerProvider.kt:79-87`, handler is `null`), and it only exists when TeXiFy is installed.
+- `troubleshooting.md:9` says to right-click an artifact and choose **Explain Freshness**. There's no such menu, and the dialog is unreachable.
+- `citations.md:29` describes a dedicated **Citations** tab. There isn't one; results show in a modal `Messages.showInfoMessage` (`CheckCitationsAction.kt:51`).
+- `troubleshooting.md:31`, `external-runs.md:13` and `citations.md:11` refer to an **Acadus → …** menu. `Acadus.Actions` has no `add-to-group` (`plugin.xml:112`). The only "Acadus" submenu is the manuscript-folder popup, which contains just Overleaf, Regenerate All and Check Citations.
+- `external-runs.md:13` says Propagate from Current Outputs is available "in the tool window". The toolbar has only Regenerate All, Reindex, Settings and About (`AcadusToolWindowFactory.kt:91-97`).
+- `latex-guide.md:49` describes a right-click **Go to Source** on the PDF. Only double-click exists (`PdfPreviewPanel.kt:97-99`).
+- `installation.md:9` and `README.md:31` say "2025.3.x, see plugin.xml since/until". plugin.xml has no bounds (they are set in Gradle), and the range is 253 to 262.*, i.e. 2025.3 through 2026.2.
+- `installation.md:18` says to install from the Marketplace, but the release workflow explicitly doesn't publish (`release.yml:5-6`).
+- The settings reference matches `AcadusConfigurable` (no mismatches found).
+
+**Steps**
+1. Fix the Get Started context bug, the stale-list navigation and the doc wording. **S**
+2. Add registration contract tests: action IDs and groups resolve, tab titles, settings fields and help topics map to docs. **M**
+3. Add a golden-path sample plus failure fixtures (clean the committed build outputs). **M**
+4. Implement the IFT lessons and wire the `training` dependency. **M-L**
+5. Optional: generate doc capability tables from the tested registrations. **M**
+
+**Coupling:** #6 (Explain Freshness), #2 (Citations tab), #9 (the screenshot harness can use the same sample), #46.
+
+## #9 Product quality baseline
+
+**Status: partial.** Only basic CI exists.
+
+**What exists**
+- `build.gradle.kts:26-29`: `sinceBuild=253`, `untilBuild=262.*`, built against `pycharmProfessional("2025.3.6")`.
+- `pluginVerification` sets only `externalPrefixes = com.jetbrains.python` (:32-39). There is **no `ides {}` block**, so the verifier targets come from the Gradle plugin's defaults and aren't pinned.
+- Test source sets: only `test`. The agent integration test is split off by class-name filter (:71-102).
+- CI (`build.yml`) runs on ubuntu-latest only, with jobs `buildPlugin`, then `check` (`test` without agent tests) and `verifyPlugin` in parallel, then a release draft. No OS matrix, no UI or screenshot tests, no Qodana.
+- `release.yml` builds and attaches the ZIP and patches the changelog; it doesn't publish.
+- `src/screenshotUiTest/…/AcadusScreenshotUiTest.kt` (untracked, 183 lines) is a Remote-Robot README screenshot driver. It opens the sample project, forces staleness on `data/iris.csv` and captures the tool window and gutter tooltip. **It isn't wired up.** It references `screenshotIde`/`screenshotDriver` tasks and remote-robot dependencies that don't exist in `build.gradle.kts`, `libs.versions.toml` or any branch.
+- Untracked: `tmp/` (a CI log showing a `ClosedFileSystemException` cache failure, and a demo script), `docs/github-issue-map.md`, `docs/product-backlog.md`.
+- No accessibility work, no performance budgets, no diagnostics or FUS code.
+
+**Steps**
+1. Define the supported IDE/OS matrix, pin verifier `ides {}` (253 and 262 and so on), and add a macOS/Windows test matrix. **S-M**
+2. Wire the screenshot/UI test source set, tasks and dependencies, plus an optional CI job. **M**
+3. Add performance budgets: a large-project fixture and timing tests for graph rebuild, `allStale()` and the tool window refresh. **M**
+4. Accessibility pass (accessible names, keyboard navigation, contrast; e.g. the hard-coded `Color(0,128,0)` in `GetStartedPanel.kt:166`). **M**
+5. Opt-in diagnostics with an explicit ban on collecting content. **M**, coupled with #14.
+
+## #15 Unified background Task Center
+
+**Status: not started.** There is no task registry or persistence.
+
+**What exists (current patterns)**
+- `RegenerateAllStaleAction.kt:19-26` and `CheckCitationsAction.kt:34-55` each queue a separate `Task.Backgroundable(…, cancellable=true)`. Results end up in a modal or the approval flow and aren't kept.
+- LaTeX compile is **not cancellable**. It uses `Task.Backgroundable(…, false)` behind an `AtomicBoolean` single-flight guard (`LaTeXPdfSyncService.kt:106-108`), and `CapturingProcessHandler.runProcess(timeout)` ignores the progress indicator (`LaTeXCompilationService.kt:98-99`).
+- Execution, ARS and Overleaf use `runProcessWithProgressIndicator` (`ExecutionService.kt:46,109`, `ArsAdapter.kt:66`, `OverleafSyncAdapter.kt:371`). Zotero, auto-regen and the activation listener use bare `executeOnPooledThread`, with no progress or cancellation (`ZoteroReferencesPanel.kt:260-437`, `AutoRegenOnSaveListener.kt:72`).
+- Across the codebase there are about 21 files with ad-hoc patterns.
+- Nothing persists across restart. Retry and resume safety isn't recorded anywhere. Only the Runs tab (`.acadus/runs`) keeps any logs.
+
+**Steps**
+1. A `TaskCenterService` with a task model (kind, structured progress, state, log path, retry/resume safety), with the existing call sites migrated. **M**
+2. Make LaTeX, Zotero and auto-regen cancellable. **S-M**
+3. Persist tasks and handle termination on restart. **M**
+4. A Task Center tool window tab with logs, results and retry. **M**
+
+**Coupling:** #7 should own process-tree cancellation and idempotency, and the Task Center should use it. Also #4 (the task log and the run record should share a design), #2 and #20 (search and citation tasks), #50 (sync).</result>
+<usage><subagent_tokens>99103</subagent_tokens><tool_uses>52</tool_uses><duration_ms>264325</duration_ms></usage>
+</task-notification>
