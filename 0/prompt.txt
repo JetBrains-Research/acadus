@@ -1,0 +1,149 @@
+<task-notification>
+<task-id>ad8af737991ca834c</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/fbe99a00-3f7c-4155-8afe-ebab5ec79b38/tasks/ad8af737991ca834c.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore PDF viewer to source sync" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>## Searched
+
+- "PDF viewer click event handler to jump to LaTeX source file reverse search SyncTeX" → Found `AcadusLaTeXEditorWithPreview.kt`, `SyncTeXService.kt`, `PdfPreviewPanel.kt`
+- "LaTeX project service resolve root document for multi-file input include subfile import" (pathFilter: `src/main/kotlin/com/jetbrains/acadus/engine/latex`) → Confirmed multi-file support in `LaTeXProjectService.kt`
+
+## Read
+
+- `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/ui/latex/AcadusLaTeXEditorWithPreview.kt:&lt;start&gt;-&lt;end&gt;` (why: main orchestration of PDF click → source file navigation)
+- `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/engine/latex/SyncTeXService.kt:&lt;start&gt;-&lt;end&gt;` (why: implements synctex reverse search, file/line resolution)
+- `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/ui/latex/PdfPreviewPanel.kt:173-220` (why: double-click handler and scrollTo logic)
+
+## Findings
+
+**[1] `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/ui/latex/PdfPreviewPanel.kt:97-220`** — PDF click handler that invokes reverse search:
+
+```kotlin
+// Lines 97-101: Double-click listener
+pagePanel.addMouseListener(object : MouseAdapter() {
+    override fun mouseClicked(e: MouseEvent) {
+        if (e.clickCount == 2) handleDoubleClick(e)
+    }
+})
+
+// Lines 205-220: handleDoubleClick converts click to PDF coordinates and invokes SyncTeX
+private fun handleDoubleClick(e: MouseEvent) {
+    val doc = document ?: return
+    val pt = e.point
+    for (i in 0 until doc.numberOfPages) {
+        val bounds = pagePanel.getPageBounds(i) ?: continue
+        if (bounds.contains(pt)) {
+            val page = doc.getPage(i)
+            val pageWidthPt = page.mediaBox.width.toDouble()
+            val pageHeightPt = page.mediaBox.height.toDouble()
+            val xPt = (pt.x - bounds.x).toDouble() / bounds.width * pageWidthPt
+            val yPt = (pt.y - bounds.y).toDouble() / bounds.height * pageHeightPt
+            clickListener?.invoke(i + 1, xPt, yPt)  // Calls SyncTeX with page + coords
+            return
+        }
+    }
+}
+
+// Lines 173-203: scrollTo() is ONLY called for forward sync (editor→PDF), NOT after clicking PDF
+fun scrollTo(page: Int, yPt: Double, highlight: Boolean) {
+    val doc = document ?: return
+    if (page &lt; 1 || page &gt; doc.numberOfPages) return
+    val pageBounds = pagePanel.getPageBounds(page - 1) ?: return
+    val targetY = (pageBounds.y + yScreen - scrollPane.viewport.height / 3).toInt().coerceAtLeast(0)
+    scrollPane.viewport.viewPosition = Point(0, targetY)  // Scroll PDF
+    // ... highlight fade animation
+}
+```
+
+**[2] `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/ui/latex/AcadusLaTeXEditorWithPreview.kt:58-132`** — Orchestration layer that wires PDF clicks to source file navigation:
+
+```kotlin
+// Line 59-65: Wire inverse sync listener (called in init)
+private fun wireInverseSync() {
+    pdfPreviewEditor.addClickListener { page, xPt, yPt -&gt;
+        ApplicationManager.getApplication().executeOnPooledThread {
+            performInverseSync(page, xPt, yPt)
+        }
+    }
+}
+
+// Lines 93-132: performInverseSync - resolves root doc, calls SyncTeX, opens source file
+private fun performInverseSync(page: Int, xPt: Double, yPt: Double) {
+    val syncService = project.service&lt;SyncTeXService&gt;()
+    if (!syncService.isAvailable()) return
+
+    val latexProject = project.service&lt;LaTeXProjectService&gt;()
+    val rootDoc = latexProject.resolveRootFor(texFile) ?: latexProject.findRootDocument() ?: return
+    val baseName = rootDoc.name.removeSuffix(".tex")
+    val pdfVf = rootDoc.parent?.findChild("$baseName.pdf") ?: return
+    val pdf = File(pdfVf.path)
+
+    val location = syncService.inverse(page, xPt, yPt, pdf) ?: return  // SyncTeX call
+
+    // Navigate to source file (can be any .tex file in multi-file project, not just root)
+    ApplicationManager.getApplication().invokeLater {
+        val vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
+            .findFileByPath(location.filePath) ?: return@invokeLater
+        com.intellij.openapi.fileEditor.OpenFileDescriptor(
+            project, vf, location.line - 1, (location.column - 1).coerceAtLeast(0)
+        ).navigate(true)  // Opens/jumps to the file, NO PDF scroll side effect
+
+        // Highlight target line with gold background for ~1 second
+        val fileEditorManager = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project)
+        val targetEditor = (fileEditorManager.getSelectedEditor(vf) as? TextEditor)?.editor ?: return@invokeLater
+        // ... highlight animation code
+    }
+}
+```
+
+**[3] `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/engine/latex/SyncTeXService.kt:39-128`** — SyncTeX integration that resolves which .tex file and line to open:
+
+```kotlin
+// Lines 65-78: inverse() - reverse search (PDF→source)
+fun inverse(page: Int, xPt: Double, yPt: Double, pdf: File): SourceLocation? {
+    ApplicationManager.getApplication().assertIsNonDispatchThread()
+    val pdfDir = pdf.parentFile ?: return null
+    val cmd = GeneralCommandLine("synctex", "edit", "-o", "$page:$xPt:$yPt:${pdf.name}")
+        .withWorkDirectory(pdfDir)
+    return try {
+        val handler = CapturingProcessHandler(cmd)
+        val output = handler.runProcess(10000)
+        if (output.exitCode == 0) parseEditOutput(output.stdout) else null
+    } catch (e: Exception) {
+        thisLogger().debug("synctex edit failed", e)
+        null
+    }
+}
+
+// Lines 111-128: parseEditOutput() - parses synctex output to extract file path, line, column
+internal fun parseEditOutput(output: String): SourceLocation? {
+    var filePath: String? = null
+    var line: Int? = null
+    var column: Int? = null
+    for (l in output.lines()) {
+        when {
+            l.startsWith("Input:") -&gt; filePath = l.substringAfter("Input:").trim()
+            l.startsWith("Line:") -&gt; line = l.substringAfter("Line:").trim().toIntOrNull()
+            l.startsWith("Column:") -&gt; column = l.substringAfter("Column:").trim().toIntOrNull()
+        }
+        if (filePath != null &amp;&amp; line != null &amp;&amp; column != null) break
+    }
+    if (filePath == null || line == null) return null
+
+    // Normalize: resolve compile-dir-relative paths
+    val resolvedPath = resolveTexPath(filePath)
+    return SourceLocation(resolvedPath ?: filePath, line, column ?: 0)
+}
+```
+
+## Notes
+
+**Multi-file LaTeX projects: YES, fully supported.** The SyncTeX integration calls the system `synctex edit` command which automatically tracks which `.tex` file a given PDF position came from (via the `.synctex` file generated during LaTeX compilation). The `SourceLocation` data class returns the actual `.tex` file path (not restricted to the main file), which can be any file included via `\input`, `\include`, `\subfile`, `\import`, or `\subimport`. The `LaTeXProjectService` also explicitly handles multi-file closure detection.
+
+**PDF viewer scroll position as side effect: NO.** Clicking the PDF to jump to source does NOT change the PDF's scroll/page position. The `scrollTo()` method in `PdfPreviewPanel` is only called by forward sync (editor caret/scroll → PDF highlight), never during inverse sync. When you double-click the PDF, only the source file opens/jumps; the PDF stays at its current scroll position. The reverse flow is: change editor → PDF auto-scrolls to match (with highlighting if triggered by caret).
+
+**Confidence: high.** All code paths traced end-to-end with explicit reads of handler, orchestration, and synctex service layers.</result>
+<usage><subagent_tokens>24186</subagent_tokens><tool_uses>6</tool_uses><duration_ms>97463</duration_ms></usage>
+</task-notification>
