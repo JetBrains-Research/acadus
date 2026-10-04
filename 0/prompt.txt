@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>b158pkwbe</task-id>
+<tool-use-id>toolu_019c1ybJ4XMdz4uCoLAfEfSs</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/a60dfb31-75ff-494f-b009-d1549244b972/tasks/b158pkwbe.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for PR CI checks to finish" completed (exit code 0)</summary>
+</task-notification>
