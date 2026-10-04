@@ -1,0 +1,87 @@
+<task-notification>
+<task-id>a1f456430e1db824f</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/26462cdb-5069-48f4-b06d-9189c20bda5c/tasks/a1f456430e1db824f.output</output-file>
+<status>completed</status>
+<summary>Agent "Survey 0.6 foundations state" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>All paths are relative to `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/` unless they start with `/`.
+
+**CHANGELOG since 0.0.1-alpha.3:** alpha.3 added the Zotero integration and the Skill Registry. alpha.4 only added LaTeX bold/italic/underline/link shortcuts. The 4 commits after it are a SyncTeX pane fix, an Overleaf nested-structure test and a template-migration fix. None of them touch the issues below. `origin/feature/19-zotero-integration` has the same #19 commits already on main, just rebased.
+
+## 1. Per-issue status
+
+**#13 (provider interfaces): groundwork exists.**
+- `engine/BindingParser.kt:8` defines an interface, but `engine/latex/LaTeXBindingParser.kt:28` is its only implementation.
+- `adapters/ai/RewriteBackend.kt:10` has 3 implementations (`ClaudeCliBackend.kt:17`, `OpenAiHttpBackend.kt:54`, `SubstitutionBackend.kt:4`).
+- Gap: `/…/acadus-plugin/src/main/resources/META-INF/plugin.xml` declares no `&lt;extensionPoints&gt;`. Every service is registered as a concrete class (lines 36-50). There is no versioning, capability discovery, cancellation contract or contract tests.
+
+**#50 (Overleaf behind a provider boundary): partial.**
+- `adapters/OverleafSyncAdapter.kt:34` is an `open class` with `pull` (:39) and `push` (:62), both taking a `ProgressIndicator`. It has a `runGit` override hook (:369) and a shadow clone at `.acadus/overleaf-shadow` (:364).
+- The conflict review is already generic: `ui/DiffCandidate.kt` and `ui/PartialAcceptDiffPanel.kt:38` are shared with template migration and `.bib` conflicts. `model/OverleafSyncModel.kt:3-14` is Overleaf-named but contains nothing Overleaf-specific.
+- Gap: settings (`settings/AcadusProjectSettings.kt:38-40`), credentials (`settings/OverleafCredentials.kt:43`, keyed by remote URL) and the scheduler (`startup/OverleafAutoPullScheduler.kt:35`) are all hardwired to Overleaf, and there is no contract interface.
+
+**#51 (manuscripts in separate VCS roots): not started.**
+- The only VCS awareness is `GitRepositoryManager` in `adapters/VcsProvenanceService.kt:12,23`.
+- `engine/latex/LaTeXProjectService.kt:20-27` resolves the root document from `guessProjectDir()`.
+- `startup/AcadusVfsListener.kt:29-45` drops any path outside `project.basePath`.
+- Gap: nothing detects nested repos, submodules or registered VCS roots.
+
+**#20/#21/#22 (scholarly search, discovery collections, evidence notes): not started.**
+- There is no Crossref, Semantic Scholar, Unpaywall, arXiv or DOI resolver code anywhere.
+- `ZoteroItem.doi` is captured (`model/ZoteroModel.kt:26`, `adapters/ZoteroItemParser.kt:24`) but never used.
+- The only existing "collections" are Zotero's own (`adapters/ZoteroAdapter.kt:143,170`).
+- For #22, the navigation pattern to copy is `ui/LaTeXProvenanceLineMarkerProvider.kt`.
+- Gap: no search/record model and no evidence entity.
+
+**#24/#25/#26 (claim ledger, evidence-bounded writing, citation integrity): groundwork exists.**
+- `engine/ClaimGroundingService.kt:13` only compares `VALUE` artifacts against their rendered text.
+- `engine/latex/LaTeXRewriteProtector.kt:19-25` already masks cite, ref, label, math and `\acadusvalue` commands, which is useful for #25 and #58.
+- `adapters/ArsAdapter.kt:45` runs the citation check, but `actions/CheckCitationsAction.kt:36` and `ClaimGroundingService.kt:42` both call it with an empty `bibPath` (`""`).
+- Gap: no claim entity, no DOI metadata validation, no retraction data.
+
+**#53-#58 (prose blocks bound to code, drift detection and UX, prose rewrite): not started.**
+- The `% acadus:figure id=` comment grammar in `LaTeXBindingParser.kt` is the template for `% acadus:prose`.
+- `engine/PythonArtifactHeuristics.kt:24` is a name-based PSI scan only. It computes no region or structural fingerprint.
+- `ui/RewriteApprovalFlow.kt:37-50` does not persist approvals (it only sets an onboarding flag), so there is no ledger to build on.
+- `RewriteBackend.propose` takes `oldValue`/`newValue`, so it is shaped for number substitution, not paragraph rewrites.
+- The gutter provider is registered only in `/…/src/main/resources/META-INF/acadus-texify.xml`. Without the optional TeXiFy plugin there is no gutter at all, which matters for #57.
+
+## 2. #19 follow-ups
+
+None of them are done.
+
+- **Cite-key completion/insertion:** not done. The only completion contributor is `completion/ManifestCompletionContributor.kt`, which is for YAML.
+- **Duplicate-item detection:** not done. `adapters/BibSyncService.kt:122` dedupes by Zotero key and :138 catches cite-key collisions only. There is no DOI or title matching.
+- **Missing-attachment detection:** not done. `ZoteroAdapter.kt:169` deliberately excludes attachments.
+- **Zotero-side metadata drift:** not done. `BibSyncService.kt:229` compares the `.bib` file against `lastSyncedEntryText`, and `TrackedReference` has no Zotero version or date-modified field.
+- **Deep links to PDF pages/notes, gutter on `\cite`:** not done. There are only `zotero://select` item links (`ZoteroAdapter.kt:197-198`, used at `ui/ZoteroReferencesPanel.kt:165,277`), and nothing handles `\cite`.
+- **Annotation-to-evidence import:** not done. No annotation code exists.
+- **Web API sync and group write-back:** not done. It is local API only, and the comment at `ZoteroAdapter.kt:26` says "later increments".
+
+## 3. Seams vs. hardcoded providers for #13
+
+**Natural seams:**
+- `BindingParser`, `ProvenanceGraphService.bindingParsers()` (:34) and `RewriteBackend`.
+- `protected open` test hooks: `ZoteroAdapter.send` (:200), `OverleafSyncAdapter.runGit`, `BibSyncService.fetchBibTexFor` (:36).
+- `DiffCandidate` with `PartialAcceptDiffPanel`, and the `AcadusEvents` topic.
+
+**Places that hardcode a single provider:**
+- `bindingParsers()` returns only the LaTeX parser.
+- The `when` in `AiRewriteService.kt:91-111` and the `ArsMode` `when` in `ArsAdapter.kt:45-51`.
+- `ExecutionService.kt:32-37` (Python interpreter only) and `LaTeXCompilationService.kt:139` (`latexmk`).
+- `BibSyncService` is tied directly to `ZoteroItem`.
+- `OverleafSyncAdapter` is called by name from 6 places: `PullFromOverleafAction.kt:23`, `AcadusConfigurable.kt:335`, `AcadusProjectGenerator.kt:75`, `InitializeAcadusProjectAction.kt:53`, `OverleafConflictFlow.kt:51` and the scheduler.
+- `ArtifactKind` is a closed enum with 2 values (`model/ProvenanceModel.kt:7-10`).
+
+## 4. Things that will make #11 (stable typed IDs, one EvidenceLink) hard
+
+- **Bindings have no ID.** `Binding` (`ProvenanceModel.kt:33-41`) is identified only by `artifactId`, `manuscriptPath` and character offsets, and the offsets break on any edit.
+- **Artifact IDs are untyped strings.** They match `[A-Za-z0-9_]+` and are parsed with separate regexes in `LaTeXBindingParser.kt` and `LaTeXProvenanceLineMarkerProvider.kt:18-19`. Lookups are linear string scans (`ProvenanceGraphService.kt:71-87`), with no namespace or type.
+- **IDs can collide.** `PythonArtifactHeuristics.kt:14` suggests IDs from the filename stem, and fingerprints are a map keyed by `producerId` (`ProvenanceModel.kt:57`).
+- **Dependencies match on paths.** `dependentsOf(changedPath)` (`ProvenanceGraphService.kt:89`) compares project-relative strings, which also conflicts with #51.
+- **There is a second, parallel store.** `TrackedReference` is keyed by Zotero key and cite key, with `libraryId` defaulting to `"0"` (`ZoteroModel.kt:71-77`). It lives in `.acadus/zotero-references.json` (`BibSyncService.kt:88`), separate from `graph.json`.
+- **Other string keys:** Overleaf conflicts and `DiffCandidate` are keyed by relative path, and credentials by remote URL.
+- **No schema version.** The `graph.json` cache serializes the model classes directly.</result>
+<usage><subagent_tokens>76496</subagent_tokens><tool_uses>26</tool_uses><duration_ms>178099</duration_ms></usage>
+</task-notification>
