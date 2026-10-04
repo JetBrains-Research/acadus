@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.11.3",
+  "checkpoint_id": "01M43K6K0TVAVA6JT2WK99FB7J",
+  "strategy": "manual-commit",
+  "branch": "feature/ui-ux",
+  "checkpoints_count": 2,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 624,
+    "cache_creation_tokens": 651938,
+    "cache_read_tokens": 113110363,
+    "output_tokens": 332173,
+    "api_call_count": 303
+  }
+}
