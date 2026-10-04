@@ -231,3 +231,7 @@ I think this makes sense. But the thing is, the example acadus project is not re
 ---
 
 yes please push and create mrs. Also you mentioned the zoteor tab looking dated. do you have a way to fix that?
+
+---
+
+so I think we should actually also just update the ui for the zotero page as well and get it out of the way. I added a collection called "Demo" to My Library on zotero which you can use for this. It contians all the papers from @python/examples/iris-classification/paper/references.bib so that should work :). I haven't merged the pr for acadus main so you can just push there and we'll just merge all in one.
