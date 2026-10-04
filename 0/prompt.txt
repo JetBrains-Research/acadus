@@ -1,0 +1,92 @@
+<task-notification>
+<task-id>abdf4acd44831d169</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/26462cdb-5069-48f4-b06d-9189c20bda5c/tasks/abdf4acd44831d169.output</output-file>
+<status>completed</status>
+<summary>Agent "Audit citations/health/CLI issues" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>## #2 Close the citation-checking workflow
+
+**1. Status: not started.** The #19 Zotero work fixed where the `.bib` file lands and added a check that it's declared, but none of that is wired into citation checking.
+
+**2. What exists**
+- `actions/CheckCitationsAction.kt:36` calls `adapter.checkCitations("", indicator)` with an empty bib path.
+- `CheckCitationsAction.kt:39-40` has a real bug. Every adapter failure returns `CitationReport(0, emptyList(), raw=...)` (`ArsAdapter.kt:48,55,71,77,101`), and the action ignores `raw`. So a failed ARS run shows **"All 0 citations resolved successfully."**
+- `CheckCitationsAction.kt:17-18` disables the action unless ARS is configured, so no local-only check is possible.
+- `adapters/ArsAdapter.kt:20-32,106` has a versioned JSON contract (`key`, `reason`), with a line-grep fallback at `:122`.
+- `adapters/BibSyncService.kt:45-60,82` resolves the root-document directory and the `.bib` path, and checks the declaration. These are the pieces to reuse.
+- `engine/latex/LaTeXBibliographyCheck.kt:6-7` has pure regexes for `\bibliography`/`\addbibresource`. `adapters/BibFileParser.kt:14` parses entries.
+- `engine/latex/LaTeXLogParser.kt:53` already finds "Citation `x` undefined" warnings in the compile log.
+- `docs/citations.md` (Output section) says a "dedicated **Citations** tab" exists. It doesn't: the tabs at `ui/AcadusToolWindowFactory.kt:107-128` have no Citations tab.
+
+**3. Gaps**
+- **Bib files from the LaTeX root:** only Zotero's single tracked `.bib` is resolved. Nothing collects every declared bib name from the root plus its included files.
+- **Local checks before ARS:** nothing extracts `\cite*` occurrences (the regex exists only in `LaTeXRewriteProtector.kt:20`). There is no local check for missing keys, unused entries, duplicates or empty DOIs.
+- **Persistent Citations tab:** missing. Results only appear in a modal.
+- **Navigate to occurrences and BibTeX entries:** nothing records offsets for either.
+- **Distinguish failure types:** everything collapses into `unresolved: List&lt;String&gt;` plus a free-text `reason`, and tool failures look like success.
+- **Cancellation:** the process is killed when cancelled, but the result is still parsed and shown. There's no cancelled state.
+- **`.acadus/reports/`:** no report writer exists anywhere.
+
+**4. Breakdown**
+1. Fix the false "success" and pass the resolved bib paths (S).
+2. Add a `CitationScanner` that finds cite occurrences and bib entries with offsets, plus local checks that run without ARS; ARS becomes an optional second pass (M).
+3. Add a typed result (kinds: missing key, unused, duplicate, ARS unresolved, tool failure, cancelled) and write JSON to `.acadus/reports/citations.json` (S–M).
+4. Add a Citations tab with navigation, then fix `docs/citations.md` (M).
+
+**5. Coupling:** the result type should *be* #16's diagnostic, and the tab should become a view inside #3. Overlaps #26 (metadata and support checks, Crossref). ARS goes through Claude CLI, so #14's egress policy applies.
+
+## #3 Unified Project Health center
+
+**1. Status: not started.** Only scattered pieces exist.
+
+**2. What exists**
+- `engine/ProvenanceGraphService.kt:45-55` gathers `ManifestProblem`s and `BindingProblem`s and then **drops them**: `allProblems` and `manifestResult.problems` are never used. Parse errors are silently lost.
+- The problem models are flat: `ManifestProblem(message, path)` and `BindingProblem(message, file, offset)`, with no severity or code.
+- `ui/AcadusToolWindowFactory.kt:155-181` has an "Unbound" tab: plain strings for unbound or unknown artifacts, no navigation or fixes.
+- `settings/AcadusConfigurable.kt:288,301,313` has one-off check buttons (LaTeX toolchain, Claude CLI, Zotero) that only show modals.
+- Secrets: the AI key lives in env or PasswordSafe (`settings/AcadusConfig.kt:120-136`) and the Overleaf token in PasswordSafe. But `overleafRemoteUrl` (the git-token URL) is stored in `acadus.xml` (`settings/AcadusProjectSettings.kt:38`), so it's worth checking whether the token leaks there.
+- No diagnostic-bundle or redaction code exists.
+
+**3. Gaps**
+- **One typed surface:** missing.
+- **Manifest/binding errors:** computed but never shown.
+- **Missing tools:** checked only on demand inside Settings.
+- **Invalid paths:** not checked.
+- **Unknown or unbound artifacts:** the Unbound tab only, untyped.
+- **Secrets in config:** no scan.
+- **Incomplete migrations:** only "Unsupported manifest version" (`ArtifactManifestParser.kt:78`), which is also dropped.
+- **Severity, evidence, location, quick fix:** none.
+- **Redacted diagnostic bundle:** none.
+
+**4. Breakdown**
+1. Needs #16 step 1 first. Then keep the parse problems instead of dropping them, and expose them on a `ProjectHealthService` (S).
+2. Add providers: tools, paths, unbound/unknown artifacts, secrets, migration state (M).
+3. Health tab replacing Unbound, with navigation and quick fixes (M).
+4. Redacted diagnostic-bundle export (M).
+
+**5. Coupling:** this is a hard dependency on #16's schema. The secret check needs #14's rules, and the migration check needs #5. It will absorb the Citations tab from #2.
+
+## #16 Unified problem model and headless CLI/CI mode
+
+**1. Status: not started.**
+
+**2. What exists**
+- Three unrelated problem types: `model/ManifestProblem.kt:3`, `model/BindingProblem.kt:3` and `model/GroundingProblem.kt:3` (expected/actual, no message). There is also `LaTeXLogEntry` with a `Severity` enum (`LaTeXLogParser.kt:3-9`).
+- `inspection/LaTeXStaleArtifactInspection.kt:32-67` works out problems from services on its own and doesn't use any shared model. It's registered only in `acadus-texify.xml:19`.
+- There's no `ApplicationStarter`, `appStarter` or `main` anywhere. The only entry points are the Gradle tasks in `README.md:156-160`.
+
+**3. Gaps**
+- **One schema** (code, severity, location, evidence, fix id), used by inspections, Health, reports and CI: missing.
+- **Headless commands** (validate, stale, regenerate, compile, cite, audit, release-verify): missing.
+- **Stable exit codes and JSON/SARIF output:** missing.
+
+**4. Breakdown**
+1. `AcadusDiagnostic` schema with a serializer and adapters from the existing types; move the inspection onto it (M).
+2. Shared report writer to `.acadus/reports/*.json` (S).
+3. An `ApplicationStarter` with `validate` and `stale`, exit codes and JSON output (M–L; the headless IDE setup is the risky part).
+4. Add `compile`, `cite` and `regenerate --allow`; `audit` and `release-verify` later (M each).
+
+**5. Coupling:** this is the foundation for #3 and #2, so do step 1 first. Headless regeneration shares code with #7 (safe execution). Audit and release verification depend on #4 run records and the #39/#40 release work. It also overlaps #11 typed IDs, since the diagnostic's location and entity references should use them.</result>
+<usage><subagent_tokens>49017</subagent_tokens><tool_uses>19</tool_uses><duration_ms>102952</duration_ms></usage>
+</task-notification>
