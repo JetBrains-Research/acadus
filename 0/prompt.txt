@@ -1,0 +1,1 @@
+yes, please update the docs, and make sure those are up to date. you can remove the docs/issue-plan.md and the files in the tmp. and push those as well. then you can create an mr and merge. Also in doing so you can bump the version of the plugin. make it a minor release tho
