@@ -1,0 +1,109 @@
+<task-notification>
+<task-id>a98fefded64312a1d</task-id>
+<tool-use-id>toolu_01C4FwNQHV4ShyoyuEhm7Bhh</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-roham-koohestani-Desktop-General-startup-acadus-mvp-acadus-plugin/26462cdb-5069-48f4-b06d-9189c20bda5c/tasks/a98fefded64312a1d.output</output-file>
+<status>completed</status>
+<summary>Agent "Audit execution/run/schema issues" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>**Paths:** `K/` = `/Users/roham.koohestani/Desktop/General/startup/acadus/mvp/acadus-plugin/src/main/kotlin/com/jetbrains/acadus/`, `P/` = `.../acadus-plugin/python/acadus/`
+
+## #4 Run records v2: partial, early stage
+**Exists:** `K/model/RunRecord.kt:7-25` has producer, script, inputs, artifacts, exit code, env, timestamp, duration and log files, with no version field. `K/adapters/ExecutionService.kt:187-234` writes `.acadus/runs/&lt;id&gt;-&lt;ts&gt;.json`. `P/artifact.py:79-116` adds the Python version, interpreter and a `pip freeze` hash.
+
+**Gaps:**
+- **Versioning:** nothing is versioned.
+- **Exact command:** args, env, cwd and interpreter are not recorded.
+- **Timing:** only duration and a timestamp. The Python and Kotlin timestamp formats differ (`artifact.py:103` vs `ExecutionService.kt:222`), but `ArtifactManifestParser.kt:50` compares them as strings.
+- **Environment:** Kotlin never sets `envSignature` (`ExecutionService.kt:216-226`). There's no host, seeds, redacted env names or log hashes.
+- **Git state:** none.
+- **Cancellation/timeout:** not recorded. `ExecutionResult.kt` has no such field.
+- **Replay, Compare Env, Export Bundle:** none. Nothing marks a reproducibility input as "unknown".
+- **Bug:** filenames only go to the second (`ExecutionService.kt:201`, `artifact.py:103`), so two runs in the same second collide. A helper-decorated script also writes two records per run.
+- **Bug:** `artifact.py:102` writes relative to the process cwd, so a producer with `cwd` set puts its records outside `.acadus/runs`.
+
+**Steps:**
+1. Add the v2 model with `schema_version` and a v1 reader (S).
+2. Kotlin writer: command, host, env, Git and hashes; unique run ID; cancellation fields (M).
+3. Bring the Python helper to parity and root it at the project (S).
+4. Replay, Compare Env and Export Bundle actions (M/L).
+
+## #5 Safe migrations: not started
+**Exists:** a v1 check at `ArtifactManifestParser.kt:76-79`, which only logs a problem and keeps parsing as v1. Writes go through a tmp file plus rename (`ProvenanceGraphService.kt:229-234`, `ManifestWriteService.kt:151`), and `renameTo` failures are ignored. CI runs `./gradlew check` only; nothing validates the docs examples.
+
+**Gaps and bugs:**
+- **Run-record merge drops execution config:** `ArtifactManifestParser.kt:59-66` builds a `Producer` from a run record with no interpreter, args, env or cwd, and `:276-279` swaps out the whole manifest producer. `P/runner.py:52-62` does the same when it writes the manifest back. The test at `ManifestParserTest.kt:79` pins the override behaviour.
+- **Manifest wipe:** if the YAML fails to parse, `ManifestWriteService.kt:134` falls back to an empty document, and the next `save()` overwrites the user's manifest with it.
+- **Fingerprints wiped:** if `graph.json` is corrupt, `ProvenanceGraphService.kt:219-221` returns null, and `:58-67` saves a graph with no fingerprints over it.
+- **Parse problems never reach the user:** `rebuild()` computes manifest and binding problems (`ProvenanceGraphService.kt:45-56`) and then throws them away. `rebuild` is the parser's only caller.
+- **Cycles are hidden:** the comment at `:126` says cycles are reported, but `:158-163` quietly falls back to declaration order.
+- **Silent skips:** `ArtifactManifestParser.kt:131,198-199` drop malformed entries without a message.
+- **No versions elsewhere:** `graph.json`, `acadus.conf` (`K/settings/AcadusConfig.kt`) and generated files carry no version.
+
+**Steps:**
+1. Surface parse problems and cycles; stop the empty-doc fallbacks (S).
+2. Keep execution config in the merge: run records add observed data only (S).
+3. Build a migration framework: versions on every file, backups to `.acadus/backup/&lt;ts&gt;`, a diff preview (M).
+4. CI check that docs examples validate against the schema (S).
+
+## #7 Failure-safe execution: partial
+**Exists:** runs go through `CapturingProcessHandler.runProcessWithProgressIndicator(..., destroyOnTimeout=true)` (`ExecutionService.kt:45-46,108-109`). This is the IDE's default best-effort tree kill; there is no explicit tree kill. Non-zero exit skips fingerprinting (`PropagationService.kt:36-38`), and missing interpreters are caught (`:91-92`). There are no automatic retries (AutoRegen is opt-in).
+
+**Gaps and bugs:**
+- **Project interpreter drops args/env/cwd:** `interpreter == "project"` hands off to `runScript(script)` at `ExecutionService.kt:85-86`, which ignores args, env and cwd. It also finds the producer by script path (`:51`) and calls `resolveInterpreter(null)` (`:32`), which skips the module-SDK branch.
+- **Cancel and timeout look like failures:** `isCancelled` and `isTimeout` are never checked, and the run is still recorded.
+- **`regenerateAllStale` runs on after failures:** `PropagationService.kt:177-188` continues to downstream producers after an upstream failure or cancel, with no `checkCanceled`.
+- **No snapshots or quarantine:** outputs aren't snapshotted before and after a run, and partial writes aren't quarantined. A missing output is hashed as `""` (`FingerprintService.kt:77,83`) and saved into the fingerprint.
+- **Not atomic:** the values file is written (`:79-84`) before outputs are checked.
+- **No preflights:** no disk space, permission or interpreter-version checks.
+
+**Steps:**
+1. Fix the project-interpreter path and add a cancel/timeout status (S).
+2. Stop the chain on failure; check cancellation between producers (S).
+3. Snapshot outputs, validate them all, then commit or quarantine (M).
+4. Preflight checks (S/M).
+
+## #52 Repo-aware provenance: not started
+**Exists:** `K/adapters/VcsProvenanceService.kt:12-14,23-28` uses `repositories.firstOrNull()` and a 7-character short SHA. The dirty check combines the first repo's staging area with `ChangeListManager.allChanges` for the whole project, so editing any manuscript makes every run "dirty".
+
+**Gaps and bugs:**
+- **No owning VCS root:** every path resolves against `guessProjectDir()` (`FingerprintService.kt:20`, `LaTeXBindingParser.kt:43,72`, `StalenessDetector.kt:113`).
+- **No repo identity:** `Fingerprint` (`ProvenanceModel.kt:44-51`) has no repo, full revision or per-repo dirty flag. The label at `LaTeXProvenanceLineMarkerProvider.kt:60` doesn't say which repo.
+- **Bug:** `propagateOnly` leaves out `producedDirty` (`PropagationService.kt:148-154`).
+- **Manuscript-side changes can mark computation stale:**
+  - The env signature includes the LaTeX engine (`ProvenanceGraphService.kt:203-209`) and feeds `inputsHash` (`FingerprintService.kt:70`). Switching engines marks every artifact INPUT_CHANGED.
+  - The signature uses the project SDK, not the producer's own interpreter (`ProvenanceGraphService.kt:178-180`).
+  - VALUE_MISMATCH (`StalenessDetector.kt:133-143`) compares against the generated values file, so a stale values file flags the artifact rather than the binding.
+  - Plain `.tex` edits are fine: they rebuild without restaling (`AcadusVfsListener.kt:77-87`).
+
+**Steps:**
+1. RepoResolver: owning root per path, repo ID, full revision, dirty state scoped to the relevant files (M).
+2. Drop the LaTeX engine from computational hashing; move VALUE_MISMATCH to binding level (S).
+3. Store per-repo state in fingerprints and v2 run records; label each commit with its repo (S, needs #4/#5).
+
+## #11 Schema v2 typed IDs: not started (design)
+**Current model:**
+- Producer and artifact IDs are untyped strings (`^[A-Za-z0-9_]+$`, schema lines 23 and 62) in one flat global namespace.
+- Bindings have no ID; they're identified by (artifactId, path, offsets).
+- Fingerprints are keyed by producer ID, so renaming a producer orphans its history.
+- `graph.json` serializes the whole graph with no version.
+
+**v2 must touch:**
+- `ProvenanceModel.kt`, `RunRecord.kt` and the schema JSON.
+- `ArtifactManifestParser.kt` and `ManifestWriteService.kt`.
+- `P/runner.py` and `P/artifact.py`.
+- LaTeX: the macro regexes (`LaTeXBindingParser.kt:31-40`) and `\csname acadus@id` (`LaTeXValuePropagator.kt:39`) need a LaTeX-safe mapping to typed IDs.
+- `ManifestCompletionContributor.kt` and `docs/manifest-reference.md`.
+
+**Steps:**
+1. Design doc covering entities, EvidenceLink, identity/dedup and v1 mapping (M).
+2. Typed-ID layer that keeps v1 IDs as aliases (M).
+3. Serialization plus a v1-to-v2 migrator, built on #5 (M).
+
+## Coupling and order
+1. **#5 steps 1-2 first.** They're bug fixes that don't need a schema bump.
+2. **#5 migration framework.**
+3. **#11 design only, to settle the ID shape.**
+4. **One combined v2 bump** covering the manifest, `graph.json` and run records, carrying #4's fields, #52's repo fields and #11's IDs. Bumping them separately would mean migrating fingerprints and run records two or three times.
+5. **#7 and the non-schema parts of #52 (steps 1-2) can run in parallel.** #7 step 1 should land before #4 step 2 so the cancel status exists when the writer is extended.</result>
+<usage><subagent_tokens>84480</subagent_tokens><tool_uses>26</tool_uses><duration_ms>173837</duration_ms></usage>
+</task-notification>
