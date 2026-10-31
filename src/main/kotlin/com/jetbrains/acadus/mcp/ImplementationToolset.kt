@@ -233,7 +233,7 @@ class AcadusImplementationToolset : McpToolset {
     @McpDescription(
         "Drafts proposals for the knowledge base from an implementation's summary (an ideation-edit when the work shows the idea's statement should change, " +
         "ideation-suggest items for changed assumptions and for what was hard). Without confirm, it only returns the drafts and files nothing. " +
-        "With confirm true, it files them as proposals in acadus-kb (through acadus-kb serve mcp) and stores the proposal ids in the implementation record; " +
+        "With confirm true, it files them as proposals in acadus-kb (with acadus-kb ideation suggest and propose-edit) and stores the proposal ids in the implementation record; " +
         "a person still accepts or drops each proposal there. Filing is the user's decision: the IDE asks first unless MCP brave mode is on, so show the " +
         "drafts to the user before calling with confirm."
     )

@@ -46,8 +46,8 @@ class FakeAcadusKb(private val dir: File, version: String = "1.1.0", contribute:
     /** How many `--run` exports each `result add` was given, oldest first. */
     fun runCounts(): List<Int> = File(dir, "runcounts.log").let { if (it.isFile) it.readLines().map { l -> l.toInt() } else emptyList() }
 
-    /** One JSON object per MCP tool call the fake received: `{tool, args}`. */
-    fun mcpCalls(): List<String> = File(dir, "mcp.log").let { if (it.isFile) it.readLines() else emptyList() }
+    /** One JSON object per `ideation suggest` or `propose-edit` call: `{command, args}`, the values as `--flag=value`. */
+    fun proposalCalls(): List<String> = File(dir, "proposals.log").let { if (it.isFile) it.readLines() else emptyList() }
 
     fun pullMode(mode: String) = File(dir, "pull-mode").writeText(mode)
 
@@ -198,28 +198,27 @@ elif cmd == "ideation" and args[1] == "trajectory":
     print(json.dumps({"status": "success", "events": [{"at": "2026-10-01T10:00:00Z", "kind": "version", "version": 1, "statement": "First statement"}, {"at": "2026-10-02T10:00:00Z", "kind": "version", "version": 2, "statement": "Second statement"}]}))
 elif cmd == "ideation" and args[1] == "list":
     print(json.dumps({"status": "success", "ideas": [{"id": "idea-trust-probe-l5hip2", "type": "hypothesis", "status": "active", "version": 2, "title": "Trust probe"}], "total": 1}))
-elif cmd == "serve" and args[1:2] == ["mcp"]:
-    n = 0
-    for line in sys.stdin:
-        msg = json.loads(line)
-        if "id" not in msg:
-            continue
-        if msg["method"] == "initialize":
-            res = {"capabilities": {"tools": {}}}
-        else:
-            a = msg["params"]["arguments"]
-            with (here / "mcp.log").open("a") as f:
-                f.write(json.dumps({"tool": msg["params"]["name"], "args": a}) + "\n")
-            n += 1
-            if "DUP" in json.dumps(a):
-                body = {"status": "success", "filed": False, "note": "dropped before"}
-            elif "BROKEN" in json.dumps(a):
-                body = {"status": "failure", "error": "the idea moved to a later version"}
-            else:
-                body = {"status": "success", "proposal": "2026-10-31-%s-p%d" % (msg["params"]["name"].replace("_", "-"), n), "filed": True}
-            res = {"content": [{"type": "text", "text": json.dumps(body)}], "isError": False}
-        sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": res}) + "\n")
-        sys.stdout.flush()
+elif cmd == "ideation" and args[1] in ("suggest", "propose-edit"):
+    def opt(name):
+        for a in args:
+            if a.startswith(name + "="):
+                return a[len(name) + 1:]
+        return ""
+    kind = "ideation-suggest" if args[1] == "suggest" else "ideation-edit"
+    with (here / "proposals.log").open("a") as f:
+        f.write(json.dumps({"command": args[1], "args": args[2:]}) + "\n")
+    blob = json.dumps(args)
+    if "NOUSER" in blob and not opt("--user"):
+        print(json.dumps({"status": "failure", "reason": "who is acting? pass --user EMAIL or set ACADUS_USER (this knowledge base has no git user.email)"}))
+        sys.exit(1)
+    if "BROKEN" in blob:
+        print(json.dumps({"status": "failure", "error": "the idea moved to a later version"}))
+        sys.exit(1)
+    n = sum(1 for _ in (here / "proposals.log").open())
+    if "DUP" in blob:
+        print(json.dumps({"status": "success", "filed": False, "note": "dropped before"}))
+    else:
+        print(json.dumps({"status": "success", "proposal": "2026-10-31-%s-p%d" % (kind, n), "filed": True}))
 elif cmd == "serve":
     from http.server import BaseHTTPRequestHandler, HTTPServer
     port = int(args[args.index("--port") + 1])

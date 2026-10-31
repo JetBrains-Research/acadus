@@ -3,13 +3,10 @@ package com.jetbrains.acadus.implementation
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
-import com.jetbrains.acadus.adapters.kb.AcadusKbMcpClient
 import com.jetbrains.acadus.engine.kb.KnowledgeBaseException
 import com.jetbrains.acadus.engine.kb.KnowledgeBaseService
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.put
 
 enum class DraftKind(val wire: String) { EDIT("ideation-edit"), SUGGEST("ideation-suggest") }
 
@@ -31,7 +28,7 @@ data class ProposalDraft(
 
 data class FiledProposal(val draft: ProposalDraft, val id: String)
 
-/** Drafts proposals from a summary and files confirmed ones through `acadus-kb serve mcp` (`idea_edit`, `idea_suggest`). */
+/** Drafts proposals from a summary and files confirmed ones through the acadus-kb CLI (`ideation suggest`, `ideation propose-edit`). */
 @Service(Service.Level.PROJECT)
 class FeedbackService(private val project: Project) {
 
@@ -69,29 +66,22 @@ class FeedbackService(private val project: Project) {
     }
 
     /**
-     * Files [drafts] (the ones a person confirmed) and returns the proposal ids acadus-kb gave. A
-     * draft acadus-kb says it did not file (a duplicate of a dropped one) has no id and is left out.
+     * Files [drafts] (the ones a person confirmed) with `acadus-kb ideation suggest` and `propose-edit`, and
+     * returns the proposal ids acadus-kb gave. A draft acadus-kb says it did not file has no id and is left out.
+     * A refusal stops the filing and names the draft; the ones already filed stay filed.
      */
     fun file(drafts: List<ProposalDraft>): List<FiledProposal> {
         if (drafts.isEmpty()) return emptyList()
-        return KnowledgeBaseService.getInstance(project).withMcp { client ->
-            drafts.mapNotNull { d ->
-                val answer = try {
-                    when (d.kind) {
-                        DraftKind.EDIT -> client.callTool("idea_edit", buildJsonObject {
-                            put("idea_id", d.ideaId); put("statement", d.statement); put("rationale", d.rationale)
-                        })
-                        DraftKind.SUGGEST -> client.callTool("idea_suggest", buildJsonObject {
-                            put("type", d.type.ifBlank { "question" }); put("label", d.label); put("statement", d.statement); put("rationale", d.rationale)
-                        })
-                    }
-                } catch (e: AcadusKbMcpClient.McpException) {
-                    throw KnowledgeBaseException("Filing the proposal '${d.label.ifBlank { d.ideaId }}' failed: ${e.message}")
-                }
-                val id = (answer["proposal"] as? JsonPrimitive)?.contentOrNull
-                val filed = (answer["filed"] as? JsonPrimitive)?.contentOrNull != "false"
-                if (id != null && filed) FiledProposal(d, id) else null
+        val kb = KnowledgeBaseService.getInstance(project)
+        return drafts.mapNotNull { d ->
+            val res = when (d.kind) {
+                DraftKind.EDIT -> kb.fileEdit(d.ideaId, d.statement, d.rationale)
+                DraftKind.SUGGEST -> kb.fileSuggestion(d.type.ifBlank { "question" }, d.label, d.statement, d.rationale)
             }
+            if (!res.ok) throw KnowledgeBaseException("Filing the proposal '${d.label.ifBlank { d.ideaId }}' failed: ${res.failureMessage()}")
+            val id = res.string("proposal")
+            val filed = (res.json?.get("filed") as? JsonPrimitive)?.contentOrNull != "false"
+            if (id != null && filed) FiledProposal(d, id) else null
         }
     }
 

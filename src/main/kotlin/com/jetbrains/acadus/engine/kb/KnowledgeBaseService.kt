@@ -620,26 +620,36 @@ class KnowledgeBaseService(private val project: Project) : Disposable {
     }
 
     /**
-     * The command that runs `acadus-kb serve mcp` for this knowledge base, for filing proposals
-     * (acadus-kb has no command line command that files an `ideation-edit` or `ideation-suggest`).
+     * `acadus-kb ideation suggest`: files an `ideation-suggest` proposal for a person to accept or drop.
+     * It never creates the idea. Every value is passed as `--flag=value`, so one that starts with `-` is
+     * never read as a flag.
      */
-    fun mcpCommand(): GeneralCommandLine {
+    fun fileSuggestion(type: String, title: String, statement: String, rationale: String, indicator: ProgressIndicator? = null): AcadusKbCli.Result {
         requireIdeation()
-        return cli(requireTool(), listOf("serve", "mcp"), withTokens = false)
+        return asSomeone(listOf("ideation", "suggest", "--type=$type", "--title=$title", "--statement=$statement", "--rationale=$rationale"), indicator)
     }
 
-    /** Opens `acadus-kb serve mcp` for this knowledge base and runs [block] with it. */
-    fun <T> withMcp(block: (com.jetbrains.acadus.adapters.kb.AcadusKbMcpClient) -> T): T {
-        val client = com.jetbrains.acadus.adapters.kb.AcadusKbMcpClient(mcpCommand())
-        try {
-            client.start()
-            return block(client)
-        } catch (e: com.jetbrains.acadus.adapters.kb.AcadusKbMcpClient.McpException) {
-            throw KnowledgeBaseException(e.message ?: "acadus-kb serve mcp failed")
-        } finally {
-            client.close()
-            refreshIfFolder()
+    /** `acadus-kb ideation propose-edit IDEA`: files an `ideation-edit` proposal. It never changes the idea. */
+    fun fileEdit(ideaId: String, statement: String, rationale: String, indicator: ProgressIndicator? = null): AcadusKbCli.Result {
+        requireIdeation()
+        return asSomeone(listOf("ideation", "propose-edit", ideaId, "--rationale=$rationale", "--statement=$statement"), indicator)
+    }
+
+    /**
+     * Runs a command that records who acted. acadus-kb takes the name from `--user`, then `ACADUS_USER`, then the knowledge
+     * base repository's `user.email`. When it finds none ("who is acting?"), the project's own git `user.email` is passed
+     * as `--user` and the command repeated; with no such email the refusal is returned as it is.
+     */
+    private fun asSomeone(args: List<String>, indicator: ProgressIndicator?): AcadusKbCli.Result {
+        var res = run(args, PLAN_TIMEOUT_MS, indicator)
+        if (!res.ok && "who is acting" in res.failureMessage()) {
+            val email = runCatching {
+                val out = ProcessBuilder("git", "config", "user.email").directory(baseDir()).redirectErrorStream(false).start()
+                out.inputStream.readBytes().toString(Charsets.UTF_8).trim().also { out.waitFor() }
+            }.getOrDefault("")
+            if (email.isNotEmpty()) res = run(args + "--user=$email", PLAN_TIMEOUT_MS, indicator)
         }
+        return res.also { refreshIfFolder() }
     }
 
     // --- Setup ---------------------------------------------------------------------------

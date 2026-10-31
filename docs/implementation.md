@@ -127,7 +127,7 @@ When the job returns a summary, Acadus drafts proposals for the idea and shows t
 - each thing that was hard becomes an `ideation-suggest` of type `question`;
 - a revised statement becomes one `ideation-edit`, with the changed assumptions and deviations as its rationale.
 
-You can edit or drop each one. Only **File selected** sends anything. Acadus files them with the tools an agent uses, `idea_edit` and `idea_suggest`, over `acadus-kb serve mcp` (acadus-kb has no command line command that files a proposal; `ideation edit` changes the idea at once). They are proposals: an author accepts or drops each in acadus-kb. The ids go into the record's `suggestions` and the record is committed again.
+You can edit or drop each one. Only **File selected** sends anything. Acadus files them with the acadus-kb CLI, `ideation suggest` and `ideation propose-edit`, which only file proposals. They are proposals: an author accepts or drops each in acadus-kb. The ids go into the record's `suggestions` and the record is committed again.
 
 An agent calls `acadus_implementation_feedback`. Without `confirm: true` it returns the drafts and files nothing. With it, the IDE still asks you first unless brave mode is on.
 

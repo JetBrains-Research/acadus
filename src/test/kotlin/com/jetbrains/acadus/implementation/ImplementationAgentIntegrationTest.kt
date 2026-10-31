@@ -75,10 +75,17 @@ class ImplementationAgentIntegrationTest : BasePlatformTestCase() {
             report.appendLine("summary: $summary")
             val drafts = summary?.let { FeedbackService.getInstance(project).draft(approved, it) }.orEmpty()
             report.appendLine("drafts: ${drafts.map { "${it.kind}:${it.label.ifBlank { it.statement.take(60) }}" }}")
-            if (drafts.isNotEmpty()) {
-                val filed = FeedbackService.getInstance(project).file(drafts)
+            // A real run often has nothing hard to report; file one proposal of each kind anyway, so the real CLI is exercised.
+            val probes = drafts + listOf(
+                ProposalDraft(DraftKind.SUGGEST, ideaId, "question", "Does it hold for 1 to 100", "Does the script still reproduce for 1 to 100?", "Integration test."),
+                ProposalDraft(DraftKind.EDIT, ideaId, "", "", "A one-file Python script computes the sum of 1 to 10 into out/sum.json, reproducibly.", "Integration test.")
+            )
+            run {
+                val filed = FeedbackService.getInstance(project).file(probes)
+                assertEquals(probes.size, filed.size)
                 impl.recordSuggestions(approved.id, filed.map { it.id })
                 report.appendLine("filed: ${filed.map { it.id }}")
+                assertEquals(filed.map { it.id }, ImplementationRecord.read(ImplementationRecord.file(outcome.worktree, r.id))!!.suggestions)
             }
 
             // Whatever the agent did, the record must be a valid, committed record with full commit ids.

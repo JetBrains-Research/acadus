@@ -4,6 +4,7 @@ import com.jetbrains.acadus.engine.kb.KnowledgeBaseException
 import com.jetbrains.acadus.mcp.AcadusToolException
 import com.jetbrains.acadus.mcp.ImplementationOps
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
@@ -23,7 +24,7 @@ class FeedbackTest : ImplementationTestCase() {
         assertEquals(listOf("assumption", "question", "question"), drafts.map { it.type })
         assertEquals("Latency matters less", drafts[0].statement)
         assertTrue(drafts[1].rationale, plan.id in drafts[1].rationale)
-        assertTrue(kb.mcpCalls().isEmpty())
+        assertTrue(kb.proposalCalls().isEmpty())
     }
 
     fun testARevisedStatementBecomesOneEditWithTheChangesInItsRationale() {
@@ -41,7 +42,7 @@ class FeedbackTest : ImplementationTestCase() {
 
     fun testRunningTheImplementationNeverFiles() {
         impl.implement(approvedPlan().id)
-        assertTrue(kb.mcpCalls().toString(), kb.mcpCalls().isEmpty())
+        assertTrue(kb.proposalCalls().toString(), kb.proposalCalls().isEmpty())
     }
 
     fun testFilingUsesTheKbToolsAndRecordsTheIds() {
@@ -52,12 +53,15 @@ class FeedbackTest : ImplementationTestCase() {
         val ids = ImplementationOps(project).feedbackFile(plan.id, drafts)
 
         assertEquals(drafts.size, ids.size)
-        val calls = kb.mcpCalls().map { Json.parseToJsonElement(it).jsonObject }
-        assertEquals(listOf("idea_edit", "idea_suggest", "idea_suggest"), calls.map { it["tool"]!!.jsonPrimitive.content })
-        val edit = calls[0]["args"]!!.jsonObject
-        assertEquals(ideaId, edit["idea_id"]!!.jsonPrimitive.content)
-        assertEquals("A sharper statement.", edit["statement"]!!.jsonPrimitive.content)
-        assertTrue(calls[1]["args"]!!.jsonObject["label"]!!.jsonPrimitive.content.endsWith("edited"))
+        val calls = kb.proposalCalls().map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(listOf("propose-edit", "suggest", "suggest"), calls.map { it["command"]!!.jsonPrimitive.content })
+        fun args(i: Int) = calls[i]["args"]!!.jsonArray.map { it.jsonPrimitive.content }
+        // Every value is a `--flag=value`, and the idea id is the edit's positional argument.
+        assertEquals(ideaId, args(0).first())
+        assertTrue(args(0).toString(), "--statement=A sharper statement." in args(0))
+        assertTrue(args(0).toString(), args(0).drop(1).all { it.startsWith("--") && "=" in it })
+        assertTrue(args(1).toString(), args(1).any { it.startsWith("--title=") && it.endsWith("edited") })
+        assertTrue(args(1).toString(), args(1).all { it.startsWith("--") && "=" in it })
 
         val record = ImplementationRecord.read(File(outcome.worktree, ".acadus/implementations/${outcome.record.id}.json"))!!
         assertEquals(ids, record.suggestions)
@@ -74,6 +78,17 @@ class FeedbackTest : ImplementationTestCase() {
         val drafts = feedback.draft(plan, summary())
         val ids = feedback.file(listOf(drafts[0].copy(statement = "DUP statement"), drafts[1])).map { it.id }
         assertEquals(1, ids.size)
+    }
+
+    fun testWhenAcadusKbDoesNotKnowWhoIsActingTheProjectsGitEmailIsPassed() {
+        val plan = approvedPlan()
+        val d = feedback.draft(plan, summary()).first().copy(statement = "NOUSER statement")
+        val ids = feedback.file(listOf(d)).map { it.id }
+        assertEquals(1, ids.size)
+        val calls = kb.proposalCalls().map { Json.parseToJsonElement(it).jsonObject["args"]!!.jsonArray.map { a -> a.jsonPrimitive.content } }
+        assertEquals(2, calls.size)
+        assertTrue(calls[0].none { it.startsWith("--user") })
+        assertTrue(calls[1].toString(), "--user=test@example.org" in calls[1])
     }
 
     fun testAFailingFilingNamesTheProposal() {
@@ -98,7 +113,7 @@ class FeedbackTest : ImplementationTestCase() {
         impl.implement(plan.id)
         val drafts = ImplementationOps(project).feedbackPreview(plan.id)
         assertEquals(2, drafts.size)
-        assertTrue(kb.mcpCalls().isEmpty())
+        assertTrue(kb.proposalCalls().isEmpty())
     }
 
     fun testApproveTool() {

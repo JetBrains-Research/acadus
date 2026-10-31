@@ -60,7 +60,7 @@
   `implement/v1` system prompt, time and cost limits, acadus-exp over MCP, and acadus-kb read only for engines that can deny tools by name), and
   checks the definition of done in the worktree: `manifest-valid`, `producer-declares-tests`,
   `smoke-run`. Cancelling marks the record `abandoned`. Proposals drafted from the agent's summary
-  (`ideation-edit`, `ideation-suggest`) are filed through `acadus-kb serve mcp` only after you confirm
+  (`ideation-edit`, `ideation-suggest`) are filed through the acadus-kb CLI (`ideation suggest`, `ideation propose-edit`) only after you confirm
   each one. Review opens the branch diff against the base commit; a merged branch is offered as
   **Mark plan implemented**. New settings: worktree folder, limits, and MCP servers. New tools:
   `acadus_plans`, `acadus_implementation_feedback`, `acadus_review_implementation`,
