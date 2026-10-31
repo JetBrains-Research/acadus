@@ -410,7 +410,7 @@ class AcadusProvenanceToolset : McpToolset {
     @McpTool(name = "acadus_list_artifacts")
     @McpDescription(
         "Lists declared artifacts with their producer, freshness status (fresh, input_changed, " +
-        "output_missing, never_produced, value_mismatch, output_drifted), current formatted value " +
+        "output_missing, never_produced, value_mismatch, output_drifted, fingerprint_version), current formatted value " +
         "for value artifacts, every manuscript binding (file and line), and the LaTeX snippet that " +
         "binds the artifact."
     )
@@ -453,7 +453,7 @@ class AcadusProvenanceToolset : McpToolset {
     suspend fun verifyValues(): ValueMismatches = acadusCall { ValueMismatches(ProvenanceOps(it).verifyValues()) }
 
     @McpTool(name = "acadus_list_runs")
-    @McpDescription("Run history of producer scripts, newest first, as shown in the Runs tab.")
+    @McpDescription("Run history of producer scripts, newest first, as shown in the Runs tab: each run's state (queued, running, finished, failed, cancelled, lost), runner, and environment kind.")
     suspend fun listRuns(
         @McpDescription("Only runs of this producer.") producerId: String? = null,
         @McpDescription("Maximum number of runs, 1 to 200.") limit: Int = 20

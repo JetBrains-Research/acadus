@@ -204,6 +204,7 @@ longer keep that figure in sync.
 | `NEVER_PRODUCED` | The producer has never run |
 | `VALUE_MISMATCH` | The manuscript shows a different value than the artifact currently holds |
 | `OUTPUT_DRIFTED` | The output changed without the declared inputs changing (e.g. an external run) |
+| `FINGERPRINT_VERSION` | The fingerprint was written by a newer Acadus than this one; regenerate |
 
 If you change a producer script or its inputs, expect the artifacts it writes to become stale
 until the producer is re-run — this is Acadus working as intended, not an error to suppress.
