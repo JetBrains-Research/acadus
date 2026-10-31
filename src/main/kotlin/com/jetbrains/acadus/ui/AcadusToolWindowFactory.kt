@@ -193,6 +193,7 @@ internal fun reasonText(reason: StaleReason): String = when (reason) {
     StaleReason.NEVER_PRODUCED -> AcadusBundle.message("stale.neverProduced")
     StaleReason.VALUE_MISMATCH -> AcadusBundle.message("stale.valueMismatch")
     StaleReason.OUTPUT_DRIFTED -> AcadusBundle.message("stale.outputDrifted")
+    StaleReason.FINGERPRINT_VERSION -> AcadusBundle.message("stale.fingerprintVersion")
     StaleReason.NONE -> ""
 }
 

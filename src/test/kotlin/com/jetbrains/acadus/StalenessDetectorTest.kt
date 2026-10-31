@@ -76,7 +76,7 @@ class StalenessDetectorTest : BasePlatformTestCase() {
         val producer = graphService.graph().producers.first()
         val fingerprint = Fingerprint(
             producerId = "train",
-            inputsHash = fingerprintService.inputsHash(producer),
+            inputsHash = fingerprintService.inputsHash(producer), fingerprintVersion = FingerprintService.VERSION,
             outputsHash = producer.artifacts.associate { it.id to fingerprintService.outputHash(it) },
             producedAtCommit = "abc123",
             producedAtIso = "2026-06-21T10:00:00Z"
@@ -123,7 +123,7 @@ class StalenessDetectorTest : BasePlatformTestCase() {
         val producer = graphService.graph().producers.first()
         val fingerprint = Fingerprint(
             producerId = "train",
-            inputsHash = fingerprintService.inputsHash(producer),
+            inputsHash = fingerprintService.inputsHash(producer), fingerprintVersion = FingerprintService.VERSION,
             outputsHash = producer.artifacts.associate { it.id to fingerprintService.outputHash(it) },
             producedAtCommit = "abc123",
             producedAtIso = "2026-06-21T10:00:00Z"
@@ -156,7 +156,7 @@ class StalenessDetectorTest : BasePlatformTestCase() {
         val producer = graphService.graph().producers.first()
         val fingerprint = Fingerprint(
             producerId = "train",
-            inputsHash = fingerprintService.inputsHash(producer),
+            inputsHash = fingerprintService.inputsHash(producer), fingerprintVersion = FingerprintService.VERSION,
             outputsHash = producer.artifacts.associate { it.id to fingerprintService.outputHash(it) },
             producedAtCommit = "abc123",
             producedAtIso = "2026-06-21T10:00:00Z"
@@ -184,7 +184,7 @@ class StalenessDetectorTest : BasePlatformTestCase() {
         val producer = graphService.graph().producers.first()
         val fingerprint = Fingerprint(
             producerId = "train",
-            inputsHash = fingerprintService.inputsHash(producer),
+            inputsHash = fingerprintService.inputsHash(producer), fingerprintVersion = FingerprintService.VERSION,
             outputsHash = producer.artifacts.associate { it.id to fingerprintService.outputHash(it) },
             producedAtCommit = "abc123",
             producedAtIso = "2026-06-21T10:00:00Z"
@@ -229,7 +229,7 @@ class StalenessDetectorTest : BasePlatformTestCase() {
         val producer = graphService.graph().producers.first()
         val fingerprint = Fingerprint(
             producerId = "train",
-            inputsHash = fingerprintService.inputsHash(producer),
+            inputsHash = fingerprintService.inputsHash(producer), fingerprintVersion = FingerprintService.VERSION,
             outputsHash = producer.artifacts.associate { it.id to fingerprintService.outputHash(it) },
             producedAtCommit = "abc123",
             producedAtIso = "2026-06-21T10:00:00Z"
