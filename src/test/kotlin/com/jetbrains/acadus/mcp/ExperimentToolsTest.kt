@@ -131,12 +131,12 @@ class ExperimentToolsTest : FakeExpTestCase() {
 
     fun testRecordingAnExperimentResultNeedsTheKnowledgeBaseAndThenRecordsIt() {
         val ops = ExperimentOps(project)
-        // No knowledge base folder yet: refused before anything is exported.
+        // An acadus-kb is installed (the fake) but the project has no knowledge base folder yet: refused before anything is exported.
+        val kb = FakeAcadusKb(File(toolDir, "kb").also { it.mkdirs() }, "2.0.0")
+        AcadusSettings.getInstance().state.acadusKbExecutablePath = kb.executable.path
         assertToolError("no knowledge base") { ops.record("sweep", "supports", "S", "", null) }
         assertEquals(0, fake.callsTo("experiment").size)
 
-        val kb = FakeAcadusKb(File(toolDir, "kb").also { it.mkdirs() }, "2.0.0")
-        AcadusSettings.getInstance().state.acadusKbExecutablePath = kb.executable.path
         File(baseDir, "literature").mkdirs()
         File(baseDir, "literature/acadus-kb.toml").writeText("[kb]\nname = \"t\"\n")
 
