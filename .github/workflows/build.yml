@@ -63,6 +63,10 @@ jobs:
           # open-source wrapper over the standard actions/cache so cache issues stay clearable.
           cache-provider: basic
 
+      # Self-test of the retry wrapper used below (takes a few seconds)
+      - name: Test Gradle retry script
+        run: .github/scripts/test-gradle-retry-resolution.sh
+
       # Build plugin
       - name: Build plugin
         run: .github/scripts/gradle-retry-resolution.sh buildPlugin
