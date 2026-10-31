@@ -68,7 +68,7 @@ class RunExportServiceTest : BasePlatformTestCase() {
     }
 
     private fun build(record: RunRecord, tests: List<ProducerTest> = emptyList(), project: String = "trust-study") =
-        RunExportService.build(project, record, "file-id", tests)
+        RunExportService.build(project, record, "file-id", tests, ExportVersion.V1)
 
     private fun assertRefused(contains: String, block: () -> Unit) {
         try {
@@ -299,7 +299,7 @@ class RunExportServiceTest : BasePlatformTestCase() {
             record(tests = listOf(ProducerTest(kbId, ideaId, 2)))
         )
 
-        val exported = RunExportService(project).export(runId)
+        val exported = RunExportService(project).export(runId, ExportVersion.V1)
 
         assertEquals(File(baseDir, ".acadus/exports/$runId.json").canonicalPath, exported.file.canonicalPath)
         val text = exported.file.readText()

@@ -85,7 +85,8 @@ class IdeationOpsTest : BasePlatformTestCase() {
 
         assertEquals(".acadus/exports/$runId.json", info.path)
         assertTrue(File(base, info.path).isFile)
-        assertEquals("acadus-run/1", info.format)
+        assertEquals("acadus-run/2", info.format)
+        assertEquals("finished", info.state)
         assertEquals("calibration", info.producerId)
         assertEquals(runId, info.runId)
         assertTrue(info.succeeded)
