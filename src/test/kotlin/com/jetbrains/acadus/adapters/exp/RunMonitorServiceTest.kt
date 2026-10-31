@@ -38,9 +38,11 @@ class RunMonitorServiceTest : FakeExpTestCase() {
         assertEquals(setOf(running, queued), resumed.map { it.runId }.toSet())
         assertFalse(ended in resumed.map { it.runId })
         assertEquals(setOf("running", "queued"), resumed.map { it.state }.toSet())
-        // One call, `status` without a run: that is acadus-exp's own list of what is in progress.
-        assertEquals(1, fake.callsTo("status").size)
-        assertFalse(fake.callsTo("status").single().contains(running))
+        // One call, `runs --active`: acadus-exp's own list of what is in flight, which it finalizes first.
+        val calls = fake.callsTo("runs")
+        assertEquals(1, calls.size)
+        assertTrue("--active" in calls.single())
+        assertEquals(0, fake.callsTo("status").size)
     }
 
     fun testARunSomeoneIsAlreadyFollowingIsNotResumedTwice() {
@@ -126,5 +128,17 @@ class RunMonitorServiceTest : FakeExpTestCase() {
         val summary = monitor.refresh(id)!!
 
         assertEquals("slurm state: PENDING, pending reason: Priority", summary.extraStatus)
+    }
+
+    fun testAnOlderAcadusExpWithoutRunsActiveIsAskedForStatusInstead() {
+        val id = startRun("train", """{"states": ["running", "finished"]}""")
+        fake.withoutRunsActive()
+
+        val resumed = monitor.resumeInFlight(startTasks = false)
+
+        assertEquals(listOf(id), resumed.map { it.runId })
+        assertEquals(1, fake.callsTo("runs").size)
+        // `status` with no run is the fallback.
+        assertEquals(1, fake.callsTo("status").count { it.last() == "status" })
     }
 }

@@ -67,8 +67,8 @@ Version 1 files with these keys get a problem for each, since they need version 
 (declaring an artifact, registering a producer) keep every key of the file, version 2 ones included, and
 keep the file's `version`. `acadus-exp manifest migrate` rewrites a version 1 file as version 2.
 
-Fields that acadus-exp may add to a run record (a Slurm state, a pending reason) appear in the Runs tab's
-**Detail** column without the plugin knowing their names.
+Fields that acadus-exp may add to a run record (`scheduler_state`, `scheduler_detail`, a Slurm state, a pending
+reason) appear in the Runs tab's **Detail** column without the plugin knowing their names.
 
 ## Artifact fields
 

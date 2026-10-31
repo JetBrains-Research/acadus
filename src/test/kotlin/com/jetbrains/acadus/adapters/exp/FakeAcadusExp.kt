@@ -25,6 +25,12 @@ class FakeAcadusExp(val dir: File = Files.createTempDirectory("fake-acadus-exp")
 
     fun runFailure(reason: String, code: String) = File(dir, "run-failure.json").writeText("""{"reason": "$reason", "code": "$code"}""")
 
+    /** The next [count] `status RUN` calls fail with [code] (a connection failure) before status answers again. */
+    fun statusFailures(count: Int, code: String) = File(dir, "status-failures").writeText("$count $code")
+
+    /** `runs --active` becomes a usage error, as in an acadus-exp from before it had the flag. */
+    fun withoutRunsActive() = File(dir, "no-runs-active").writeText("")
+
     fun mode(mode: String) = File(dir, "mode").writeText(mode)
 
     fun targets(json: String) = File(dir, "targets.json").writeText(json)

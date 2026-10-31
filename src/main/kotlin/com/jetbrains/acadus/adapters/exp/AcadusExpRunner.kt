@@ -61,7 +61,8 @@ class AcadusExpRunner(private val project: Project) : ProducerRunner {
                 RunWatcher(exe.path, root).await(
                     runId, indicator,
                     onState = { publishRunsChanged() },
-                    onOutput = { _, text -> lastLine(text)?.let { indicator.text2 = it } }
+                    onOutput = { _, text -> lastLine(text)?.let { indicator.text2 = it } },
+                    onNotice = { notice -> indicator.text2 = notice.orEmpty() }
                 )
             }
             publishRunsChanged()

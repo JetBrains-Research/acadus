@@ -21,8 +21,9 @@
   target** shows each `acadus-exp targets check` result. The Provenance tab's context menu has **Regenerate on
   Target…** and **Check Target…**.
 - The Runs tab shows state (`queued`, `running`, `finished`, `failed`, `cancelled`, `lost`), runner, target, and
-  scheduler detail (any `slurm` or `pending` key in the record), and its context menu has **Cancel Run** and **Refresh
-  Status**.
+  scheduler detail (acadus-exp's `scheduler_state` and `scheduler_detail`, or any key with `slurm` or `pending` in its
+  name), and its context menu has **Cancel Run** and **Refresh Status**. A remote host that cannot be reached while
+  a run is watched is a connection problem, not a failure: the run is left alone and polling goes on.
 - Manifest version 2: `run:` (kinds `python` and `command`), `params`, `params_style`, and `target`. The plugin parses and
   keeps them, runs a `python` block on either runner, and runs a `command` producer only through acadus-exp (the
   built-in runner refuses it with a message). The JSON schema and [manifest documentation](docs/manifest.md#version-2)

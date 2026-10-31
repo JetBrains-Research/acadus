@@ -10,6 +10,9 @@ keeps run state in files next to itself. What it does is set by files in its own
                             `states` is the sequence `run` and each `status` call walks through.
                             Default: queued, running, finished.
   run-failure.json          {"reason": "...", "code": "..."}: `run` fails with it and no run exists.
+  status-failures           "<N> <code>": the next N `status RUN` calls fail with that code (host-unreachable ...)
+                            and say the job keeps running, then `status` answers again.
+  no-runs-active            `runs --active` is a usage error (exit 2, no JSON), as in an older acadus-exp.
   mode                      "malformed": every command prints text that is not JSON.
                             "exit1-with-line": every command prints a failure line and exits 1.
                             "no-output": every command prints nothing and exits 0.
@@ -159,7 +162,24 @@ if cmd == "run":
     rec = load(run_id)
     out(summary(rec, {"status": "success", "detached": True}))
 
+if cmd == "runs":
+    if "--active" in args and (here / "no-runs-active").exists():
+        print("usage: acadus-exp runs [-h]\nacadus-exp runs: error: unrecognized arguments: --active", file=sys.stderr)
+        sys.exit(2)
+    listed = []
+    for rf in sorted(runs.glob("*.json")) if runs.exists() else []:
+        rec = load(rf.stem)
+        if rec and ("--active" not in args or rec["state"] not in TERMINAL + ("lost",)):
+            listed.append(summary(rec))
+    out({"status": "success", "runs": listed, "total": len(listed), "skipped": 0, "warnings": []})
+
 if cmd == "status":
+    failing = here / "status-failures"
+    if len(args) == 2 and failing.exists():
+        n, code = failing.read_text().split()
+        if int(n) > 0:
+            failing.write_text(f"{int(n) - 1} {code}")
+            out({"status": "failure", "reason": f"cannot reach the host; the job keeps running ({code})", "code": code}, 1)
     if len(args) == 1:
         active = []
         for jf in sorted(jobs.glob("*.json")) if jobs.exists() else []:

@@ -59,8 +59,12 @@ a queue for hours, so it has no timeout from the IDE; cancel it from the task vi
    result propagation reads: exit code, stdout, stderr, and the `.out` and `.err` files.
 4. Cancelling the task sends `acadus-exp cancel RUN` once and waits for the run to end.
 
-If acadus-exp stops answering (a host unreachable for 30 polls in a row), the plugin stops watching and says that
-it lost contact. The run is left as it is, and **Refresh Status** in the Runs tab asks acadus-exp where it stands.
+A remote host that cannot be reached (`host-unreachable`, `auth-failed`, or `host-key` from `status`) is a
+connection problem and the job keeps running there. The progress text says so, the run is not marked failed, and
+polling goes on with a delay that grows to 30 s until the host answers or you cancel. If acadus-exp stops
+answering in another way (no output, output that is not JSON, 30 polls in a row), the plugin stops watching and
+says that it lost contact. The run is left as it is, and **Refresh Status** in the Runs tab asks acadus-exp where it stands.
+A run can stay `queued` for hours on a cluster; the watch waits for as long as that takes.
 
 The fingerprint propagation records after a run is the plugin's own, computed from the files as they are. acadus-exp
 computes the inputs hash of its record by the same specification, and a test runs the real acadus-exp and compares
@@ -69,7 +73,8 @@ the two.
 ## Runs that outlive the IDE
 
 A detached run keeps going when the IDE closes. Its handle is in `.acadus/jobs/`. When a project opens, the
-plugin asks acadus-exp for the runs in progress (`acadus-exp status` with no run) and follows each one in a
+plugin asks acadus-exp for the runs in progress (`acadus-exp runs --active`, or `status` with no run for an acadus-exp
+that predates the flag) and follows each one in a
 background task in the task view, with a Cancel button. When such a run ends, a notification says how; for a
 finished run it offers **Propagate from Current Outputs**, which writes the new values into the manuscript. Nothing is
 propagated without that click. A `lost` run (its job is gone without a result) is shown in the Runs tab and not followed.
@@ -82,7 +87,7 @@ propagated without that click. A `lost` run (its job is gone without a result) i
 | State | `queued`, `running`, `finished`, `failed` (with the exit code), `cancelled`, or `lost` |
 | Runner | `acadus-exp` or `built-in` |
 | Target | The target's name; `local` for the built-in runner |
-| Detail | What a scheduler reports, when the record has it: any key with `slurm` or `pending` in its name, such as the Slurm state and the reason a job is pending |
+| Detail | What a scheduler reports, when the record has it: any key that starts with `scheduler_` or has `slurm` or `pending` in its name, such as `scheduler_state` (`PENDING`, `RUNNING`, and for an ended job `COMPLETED` or `TIMEOUT`) and `scheduler_detail` (why a job is pending, such as `Priority`). The plugin does not know the keys in advance |
 | Duration | How long the run took |
 
 Double-click opens a run's stderr, else its stdout. The context menu has **Cancel Run** and **Refresh Status** (for

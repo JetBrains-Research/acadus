@@ -11,10 +11,16 @@ data class PollPolicy(
     val factor: Double = 1.6,
     /** Consecutive polls that may fail (host unreachable, no answer) before the watch gives up. The run itself is left as it is. */
     val maxConsecutiveFailures: Int = 30,
+    /**
+     * The longest delay while the host cannot be reached (`host-unreachable`, `auth-failed`, `host-key`). Those polls do not
+     * count as failures: the job keeps running on the host, so the watch keeps asking, slowly, until it answers or is cancelled.
+     */
+    val connectionMaxMs: Long = 30_000,
     /** How long a run that was asked to cancel may stay active before the watch stops waiting. */
     val cancelGraceMs: Long = 90_000
 ) {
-    fun next(delayMs: Long): Long = minOf(maxMs, maxOf(initialMs, (delayMs * factor).toLong()))
+    fun next(delayMs: Long, connectionTrouble: Boolean = false): Long =
+        minOf(if (connectionTrouble) maxOf(maxMs, connectionMaxMs) else maxMs, maxOf(initialMs, (delayMs * factor).toLong()))
 }
 
 /** What a watch saw: the last summary (null if no poll ever answered), the text of both streams, and why it stopped early, if it did. */
@@ -42,6 +48,9 @@ class RunWatcher(
         const val LOG_CHUNK = 65_536
         private const val COMMAND_TIMEOUT_MS = 120_000
 
+        /** The codes of a command that could not reach the host of a remote target (`docs/remote.md`); the job is untouched. */
+        val CONNECTION_CODES = setOf("host-unreachable", "auth-failed", "host-key")
+
         /** Replaces the policy of watches that start afterwards; for tests, which cannot wait seconds between polls. */
         @Volatile
         var defaultPolicy: PollPolicy = PollPolicy()
@@ -55,7 +64,8 @@ class RunWatcher(
         runId: String,
         indicator: ProgressIndicator,
         onState: (ExpRunSummary) -> Unit = {},
-        onOutput: (stream: String, text: String) -> Unit = { _, _ -> }
+        onOutput: (stream: String, text: String) -> Unit = { _, _ -> },
+        onNotice: (String?) -> Unit = {}
     ): Watched {
         val out = StringBuilder()
         val err = StringBuilder()
@@ -67,6 +77,7 @@ class RunWatcher(
         var cancelSentAt = 0L
         var last: ExpRunSummary? = null
         var lastState: String? = null
+        var connectionTroubleShown = false
 
         fun drain(stderr: Boolean) {
             while (true) {
@@ -100,14 +111,26 @@ class RunWatcher(
             if (json != null && status.code == "run-not-found") {
                 return Watched(last, out.toString(), err.toString(), cancelSent, lostContact = status.failureMessage())
             }
-            // A run summary has a state; a failure line without one (host unreachable, bad JSON) is a failed poll.
+            // A run summary has a state; a failure line without one is a failed poll.
             val summary = json?.takeIf { it.string("state") != null }?.let { ExpRunSummary.of(it) }
+            var connectionTrouble = false
             if (summary == null) {
-                failures++
-                if (failures >= poll.maxConsecutiveFailures) {
-                    return Watched(last, out.toString(), err.toString(), cancelSent, lostContact = status.failureMessage())
+                if (status.code in CONNECTION_CODES) {
+                    // The host cannot be reached; the job keeps running there. Keep asking, and do not give up on the run.
+                    connectionTrouble = true
+                    onNotice("Connection problem (${status.code}), the job is still running. Trying again.")
+                    if (cancelSent && System.currentTimeMillis() - cancelSentAt > poll.cancelGraceMs) {
+                        return Watched(last, out.toString(), err.toString(), true, lostContact = "the host could not be reached to confirm the cancel (${status.code})")
+                    }
+                } else {
+                    failures++
+                    if (failures >= poll.maxConsecutiveFailures) {
+                        return Watched(last, out.toString(), err.toString(), cancelSent, lostContact = status.failureMessage())
+                    }
                 }
             } else {
+                if (connectionTroubleShown) onNotice(null)
+                connectionTroubleShown = false
                 failures = 0
                 last = summary
                 if (summary.state != lastState) {
@@ -121,12 +144,13 @@ class RunWatcher(
                     return Watched(summary, out.toString(), err.toString(), true, lostContact = "the run did not stop after it was asked to cancel")
                 }
             }
-            delay = sleep(delay, indicator, cancelSent)
+            if (connectionTrouble) connectionTroubleShown = true
+            delay = sleep(delay, indicator, cancelSent, connectionTrouble)
         }
     }
 
     /** Sleeps [delay] ms in short steps (a new cancel ends the sleep); returns the delay for the next round. */
-    private fun sleep(delay: Long, indicator: ProgressIndicator, cancelSent: Boolean): Long {
+    private fun sleep(delay: Long, indicator: ProgressIndicator, cancelSent: Boolean, connectionTrouble: Boolean): Long {
         var left = delay
         while (left > 0) {
             if (indicator.isCanceled && !cancelSent) break
@@ -134,7 +158,7 @@ class RunWatcher(
             Thread.sleep(step)
             left -= step
         }
-        return poll.next(delay)
+        return poll.next(delay, connectionTrouble)
     }
 }
 

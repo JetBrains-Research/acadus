@@ -41,8 +41,8 @@ class RunMonitorService(private val project: Project) {
     }
 
     /**
-     * The runs acadus-exp says are in progress (`status` without an argument, which also
-     * finalizes the ones that ended). Empty when acadus-exp is not the runner or not installed,
+     * The runs acadus-exp says are in progress (`runs --active`, which also finalizes the ones
+     * that ended). Empty when acadus-exp is not the runner or not installed,
      * or does not answer; [problem] then says why when asked.
      */
     fun activeRuns(): List<ExpRunSummary> = queryActive().first
@@ -50,7 +50,10 @@ class RunMonitorService(private val project: Project) {
     private fun queryActive(): Pair<List<ExpRunSummary>, String?> {
         if (AcadusRunnerSettings.getInstance(project).runner() != RunnerKind.ACADUS_EXP) return emptyList<ExpRunSummary>() to null
         val exe = AcadusExpCli.resolve(project) ?: return emptyList<ExpRunSummary>() to "acadus-exp is not installed"
-        val r = AcadusExpCli.run(exe.path, root(), listOf("status"))
+        // `runs --active` lists what is in flight after finalizing the runs that ended. An acadus-exp without
+        // `--active` rejects it with a usage error and no JSON line; `status` with no run says the same then.
+        var r = AcadusExpCli.run(exe.path, root(), listOf("runs", "--active", "--limit", "0"))
+        if (r.json == null && r.startError == null && !r.timedOut) r = AcadusExpCli.run(exe.path, root(), listOf("status"))
         if (!r.ok) return emptyList<ExpRunSummary>() to r.failureMessage()
         val runs = (r.json?.array("runs")).orEmpty().mapNotNull { (it as? kotlinx.serialization.json.JsonObject)?.let { o -> ExpRunSummary.of(o) } }
         return runs to null
@@ -105,7 +108,8 @@ class RunMonitorService(private val project: Project) {
                 indicator.text = "Run $runId: ${describeState(s.state)}"
                 notifyChanged()
             },
-            onOutput = { _, text -> text.lineSequence().lastOrNull { it.isNotBlank() }?.trim()?.take(120)?.let { indicator.text2 = it } }
+            onOutput = { _, text -> text.lineSequence().lastOrNull { it.isNotBlank() }?.trim()?.take(120)?.let { indicator.text2 = it } },
+            onNotice = { notice -> indicator.text2 = notice.orEmpty() }
         )
         notifyChanged()
         val summary = watched.summary ?: first

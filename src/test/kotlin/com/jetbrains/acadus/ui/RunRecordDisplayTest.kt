@@ -41,4 +41,11 @@ class RunRecordDisplayTest : TestCase() {
         // Values that are not text are skipped rather than printed as JSON.
         assertNull(RunRecordDisplay.detailOf(record(extra = ""","pending_things": {"a": 1}""")))
     }
+
+    fun testAcadusExpsSchedulerStateAndDetailAreShown() {
+        val queued = record(extra = ""","scheduler_state": "PENDING", "scheduler_detail": "Priority" """)
+        assertEquals("scheduler state: PENDING, scheduler detail: Priority", RunRecordDisplay.detailOf(queued))
+        // A finished run keeps Slurm's final word.
+        assertEquals("scheduler state: TIMEOUT", RunRecordDisplay.detailOf(record(extra = ""","scheduler_state": "TIMEOUT" """)))
+    }
 }

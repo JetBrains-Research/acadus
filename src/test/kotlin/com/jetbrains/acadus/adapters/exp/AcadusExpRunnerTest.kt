@@ -278,4 +278,55 @@ class AcadusExpRunnerTest : FakeExpTestCase() {
         assertEquals("laptop", fake.callsTo("run").single().let { it[it.indexOf("--target") + 1] })
         assertTrue(project.service<com.jetbrains.acadus.engine.StalenessDetector>().allStale().isEmpty())
     }
+
+    fun testAConnectionProblemWhileWatchingDoesNotFailTheRunAndPollingGoesOn() {
+        // The host is unreachable for five polls, and the job keeps running; the run is not marked failed and nobody gives up.
+        fake.scenario("train", """{"states": ["running", "finished"], "stdout": "done\n"}""")
+        fake.statusFailures(5, "host-unreachable")
+
+        val result = runProducer()
+
+        assertTrue(result.stderr, result.succeeded)
+        assertEquals("finished", result.state)
+        // Five failed polls (more than the policy's three consecutive failures) and the one that answered.
+        assertTrue(fake.callsTo("status").size >= 6)
+        assertEquals(0, fake.callsTo("cancel").size)
+    }
+
+    fun testEveryConnectionCodeKeepsTheWatchGoing() {
+        for (code in listOf("host-unreachable", "auth-failed", "host-key")) {
+            runsDir.deleteRecursively()
+            File(baseDir, ".acadus/jobs").deleteRecursively()
+            fake.scenario("train", """{"states": ["running", "finished"]}""")
+            fake.statusFailures(4, code)
+            assertTrue(code, runProducer().succeeded)
+        }
+    }
+
+    fun testTheNoticeSaysTheJobIsStillRunningAndClearsWhenTheHostAnswers() {
+        fake.scenario("train", """{"states": ["running", "finished"]}""")
+        val started = AcadusExpCli.run(fake.executable.path, baseDir, listOf("run", "train", "--detach"))
+        fake.statusFailures(2, "auth-failed")
+        val notices = mutableListOf<String?>()
+
+        val watched = RunWatcher(fake.executable.path, baseDir).await(started.string("run_id")!!, EmptyProgressIndicator(), onNotice = { notices += it })
+
+        assertEquals("finished", watched.summary!!.state)
+        assertTrue(notices.toString(), notices.first()!!.contains("auth-failed") && notices.first()!!.contains("still running"))
+        assertNull("cleared once the host answers", notices.last())
+    }
+
+    fun testCancellingDuringAConnectionProblemStopsWaitingAfterTheGracePeriod() {
+        fake.scenario("train", """{"states": ["running"]}""")
+        val started = AcadusExpCli.run(fake.executable.path, baseDir, listOf("run", "train", "--detach"))
+        fake.statusFailures(1000, "host-unreachable")
+        val indicator = EmptyProgressIndicator()
+        indicator.cancel()
+
+        val watched = RunWatcher(fake.executable.path, baseDir, PollPolicy(initialMs = 10, maxMs = 20, connectionMaxMs = 20, cancelGraceMs = 300))
+            .await(started.string("run_id")!!, indicator)
+
+        assertTrue(watched.cancelRequested)
+        assertTrue(watched.lostContact!!, watched.lostContact!!.contains("host-unreachable"))
+    }
 }

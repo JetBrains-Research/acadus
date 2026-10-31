@@ -60,8 +60,8 @@ data class ExpRunSummary(
         /**
          * The keys of a run summary or a run record that describe a scheduler's view of the run
          * (a Slurm state, a pending reason), without naming them: any top-level key that contains
-         * `slurm`, `pending`, or `scheduler_state`, and the same keys inside the record's
-         * `scheduler` object. Null when there are none. Used by the Runs tab.
+         * `slurm` or `pending` or starts with `scheduler_` (acadus-exp's `scheduler_state` and
+         * `scheduler_detail`), and the same keys inside the record's `scheduler` object. Null when there are none. Used by the Runs tab.
          */
         fun extraStatus(json: JsonObject?): String? {
             if (json == null) return null
@@ -69,7 +69,7 @@ data class ExpRunSummary(
             fun scan(obj: JsonObject) {
                 for ((key, value) in obj) {
                     val k = key.lowercase()
-                    if (!(k.contains("slurm") || k.contains("pending") || k.contains("scheduler_state"))) continue
+                    if (!(k.contains("slurm") || k.contains("pending") || k.startsWith("scheduler_"))) continue
                     val text = (value as? JsonPrimitive)?.contentOrNull ?: continue
                     if (text.isNotBlank()) pairs += "${key.replace('_', ' ')}: $text"
                 }

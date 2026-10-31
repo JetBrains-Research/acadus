@@ -176,6 +176,27 @@ class RealRunnerExpIntegrationTest : BasePlatformTestCase() {
         assertFalse(project.service<RunMonitorService>().hasActiveRecords())
     }
 
+    fun testARunInFlightIsFoundByRunsActiveAndCancelledFromTheMonitor() {
+        if (executable == null) return
+        setUpProject()
+        val monitor = project.service<RunMonitorService>()
+        val started = AcadusExpCli.run(executable!!, baseDir, listOf("run", "slow", "--detach"))
+        assertTrue(started.failureMessage(), started.ok)
+        val runId = started.string("run_id")!!
+        try {
+            assertTrue(monitor.hasJobFiles())
+
+            val resumed = monitor.resumeInFlight(startTasks = false)
+
+            assertEquals(listOf(runId), resumed.map { it.runId })
+            assertTrue(resumed.single().isActive)
+            assertEquals("cancelled", monitor.cancel(runId)!!.state)
+            assertTrue(monitor.resumeInFlight(startTasks = false).isEmpty())
+        } finally {
+            AcadusExpCli.run(executable!!, baseDir, listOf("cancel", runId))
+        }
+    }
+
     fun testTargetsListAndCheckOnTheImplicitLocalTarget() {
         if (executable == null) return
         setUpProject()
