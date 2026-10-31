@@ -149,11 +149,8 @@ class RunExportService(private val project: Project) {
         val base = File(project.basePath ?: throw RunExportException("This project has no base directory on disk.", ExportRefusal.NO_SUCH_RUN))
         val (record, fileId) = findRecord(base, runId)
         val export = build(declaredProjectName(base), record, fileId, record.tests, version)
-        val text = encode(export)
+        val text = encodeWithinLimit(export)
         val bytes = text.toByteArray(Charsets.UTF_8).size
-        if (bytes > MAX_BYTES) {
-            throw RunExportException("The export of run '${export.run.runId}' is $bytes bytes, over the $MAX_BYTES-byte limit of the format.", ExportRefusal.TOO_LARGE)
-        }
         val dir = File(base, ".acadus/exports").also { it.mkdirs() }
         val file = File(dir, "${export.run.runId}.json")
         RunRecords.writeAtomically(file, text)
@@ -213,6 +210,16 @@ class RunExportService(private val project: Project) {
             for (key in listOf("producedAtIso", "producedDirty", "fingerprintVersion", "patchHash")) fp[key]?.let { ordered[key] = it }
             val full = LinkedHashMap(tree).also { it["fingerprint"] = JsonObject(ordered) }
             return json.encodeToString(JsonElement.serializer(), JsonObject(full)) + "\n"
+        }
+
+        /** [encode], refused with `too-large` when the text is over [MAX_BYTES] bytes. */
+        fun encodeWithinLimit(export: RunExport): String {
+            val text = encode(export)
+            val bytes = text.toByteArray(Charsets.UTF_8).size
+            if (bytes > MAX_BYTES) {
+                throw RunExportException("The export of run '${export.run.runId}' is $bytes bytes, over the $MAX_BYTES-byte limit of the format.", ExportRefusal.TOO_LARGE)
+            }
+            return text
         }
 
         /**

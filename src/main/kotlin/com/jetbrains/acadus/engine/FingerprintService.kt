@@ -8,6 +8,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.jetbrains.acadus.engine.runformat.DiskTree
 import com.jetbrains.acadus.engine.runformat.InputsHash
+import com.jetbrains.acadus.engine.runformat.OutputHash
 import com.jetbrains.acadus.engine.runformat.ProjectTree
 import com.jetbrains.acadus.engine.runformat.VfsTree
 import com.jetbrains.acadus.engine.runformat.sha256Hash
@@ -141,17 +142,9 @@ class FingerprintService(private val project: Project) {
         val file = baseDir.findFileByRelativePath(artifact.path) ?: return ""
 
         if (artifact.kind == ArtifactKind.VALUE && artifact.selector != null) {
-            val content = ReadAction.compute<String, Throwable> {
-                String(file.contentsToByteArray(), Charsets.UTF_8)
-            }
-            val extracted = extractValue(content, artifact.selector) ?: return ""
-            // A format outside the set the run format fixes has no hash another implementation could check.
-            val formatted = try {
-                JsonSelector.formatValueStrict(extracted, artifact.format)
-            } catch (_: UnsupportedFormatException) {
-                return ""
-            }
-            return sha256Hash(formatted.toByteArray(Charsets.UTF_8))
+            val bytes = ReadAction.compute<ByteArray, Throwable> { file.contentsToByteArray() }
+            // No hash when the selector finds nothing or the format is outside the set the run format fixes.
+            return OutputHash.of(artifact, bytes).orEmpty()
         }
 
         if (file.isDirectory) return ""
