@@ -46,6 +46,9 @@ class FakeAcadusKb(private val dir: File, version: String = "1.1.0", contribute:
     /** How many `--run` exports each `result add` was given, oldest first. */
     fun runCounts(): List<Int> = File(dir, "runcounts.log").let { if (it.isFile) it.readLines().map { l -> l.toInt() } else emptyList() }
 
+    /** One JSON object per MCP tool call the fake received: `{tool, args}`. */
+    fun mcpCalls(): List<String> = File(dir, "mcp.log").let { if (it.isFile) it.readLines() else emptyList() }
+
     fun pullMode(mode: String) = File(dir, "pull-mode").writeText(mode)
 
     /**
@@ -182,6 +185,41 @@ elif cmd == "ideation" and args[1:3] == ["result", "add"]:
     pathlib.Path(here / "statement.log").write_text(opt("--statement"))
     print(json.dumps({"status": "success", "result": {"id": "result-fake-nk2cvj", "outcome": opt("--outcome"), "tests_ref": tests, "runs": len([a for a in args if a.startswith("--run")])},
                       "status_proposal": {"filed": True, "proposal": "prop-1", "previous": "draft", "status": "tested"}}))
+elif cmd == "ideation" and args[1] == "show":
+    if "missing" in args[2]:
+        print(json.dumps({"status": "failure", "error": "no idea %s" % args[2]}))
+        sys.exit(1)
+    print(json.dumps({"status": "success", "kind": "idea", "id": args[2],
+        "frontmatter": {"idea_id": args[2], "type": "hypothesis", "title": "Trust probe", "statement": "Developers calibrate trust better when uncertainty is shown.", "status": "active", "version": 2},
+        "current": {"version": 2, "type": "hypothesis", "statement": "Developers calibrate trust better when uncertainty is shown."},
+        "grounding": [{"target": "lovelace2024trust-5nqmw5#c3", "relation": "supports", "evidence": "showing uncertainty improved calibration"}],
+        "ref": "acadus-kb:kb-3vw0f207sqhmnf7wbj3bk3fda8/%s@2" % args[2]}))
+elif cmd == "ideation" and args[1] == "trajectory":
+    print(json.dumps({"status": "success", "events": [{"at": "2026-10-01T10:00:00Z", "kind": "version", "version": 1, "statement": "First statement"}, {"at": "2026-10-02T10:00:00Z", "kind": "version", "version": 2, "statement": "Second statement"}]}))
+elif cmd == "ideation" and args[1] == "list":
+    print(json.dumps({"status": "success", "ideas": [{"id": "idea-trust-probe-l5hip2", "type": "hypothesis", "status": "active", "version": 2, "title": "Trust probe"}], "total": 1}))
+elif cmd == "serve" and args[1:2] == ["mcp"]:
+    n = 0
+    for line in sys.stdin:
+        msg = json.loads(line)
+        if "id" not in msg:
+            continue
+        if msg["method"] == "initialize":
+            res = {"capabilities": {"tools": {}}}
+        else:
+            a = msg["params"]["arguments"]
+            with (here / "mcp.log").open("a") as f:
+                f.write(json.dumps({"tool": msg["params"]["name"], "args": a}) + "\n")
+            n += 1
+            if "DUP" in json.dumps(a):
+                body = {"status": "success", "filed": False, "note": "dropped before"}
+            elif "BROKEN" in json.dumps(a):
+                body = {"status": "failure", "error": "the idea moved to a later version"}
+            else:
+                body = {"status": "success", "proposal": "2026-10-31-%s-p%d" % (msg["params"]["name"].replace("_", "-"), n), "filed": True}
+            res = {"content": [{"type": "text", "text": json.dumps(body)}], "isError": False}
+        sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": res}) + "\n")
+        sys.stdout.flush()
 elif cmd == "serve":
     from http.server import BaseHTTPRequestHandler, HTTPServer
     port = int(args[args.index("--port") + 1])
