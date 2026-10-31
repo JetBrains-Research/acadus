@@ -115,6 +115,8 @@ Acadus checks these in the worktree after the job ends:
 | `producer-declares-tests` | At least one added or changed producer declares `tests` for the plan's idea and version |
 | `smoke-run` | The plan's smoke configuration runs through the selected runner on the default target (or the plan's target) and succeeds. The message holds the run id |
 
+How the smoke run goes follows the runner setting. With acadus-exp, the run starts in the worktree with the plan's target (or the producer's, or acadus-exp's default) and parameters, and the check's message is the run id. The built-in runner takes no parameters or seed and runs Python scripts only, so a plan whose smoke configuration needs either fails the check with that reason; select acadus-exp, or change the plan. The built-in smoke run executes the script in the worktree with `ACADUS_PROJECT_ROOT` pointing there and keeps no fingerprinted record of its own; the message names the record a script wrote with `acadus_exp.artifact`, if any. A missing acadus-exp fails the check and says so. Nothing switches runner for you.
+
 A job that failed, timed out, or could not start leaves `smoke-run` as `skipped`, and so does an invalid manifest. A smoke producer that is not in the manifest fails the check. The state is `done` only when the job ended and all three passed. A summary the agent could not produce as JSON does not fail good work; it only means there is nothing to draft feedback from.
 
 ## Feedback into ideation

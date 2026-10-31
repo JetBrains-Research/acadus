@@ -78,7 +78,7 @@ class ImplementationService(private val project: Project) {
 
     /** Replaced by tests. */
     @Volatile
-    internal var smokeRunner: SmokeRunner = ExpCliSmokeRunner(project)
+    internal var smokeRunner: SmokeRunner = RunnerSmokeRunner(project)
 
     private val base: File get() = File(project.basePath ?: throw ImplementationException("This project has no base directory on disk."))
     private val plans: PlanService get() = project.service()
@@ -343,8 +343,7 @@ class ImplementationService(private val project: Project) {
             }
         }
         if (s.implementMcpExp) {
-            val exe = com.intellij.execution.configurations.PathEnvironmentVariableUtil.findInPath("acadus-exp")?.path
-                ?: File(System.getProperty("user.home"), ".local/bin/acadus-exp").takeIf { it.canExecute() }?.path
+            val exe = com.jetbrains.acadus.adapters.exp.AcadusExpCli.resolve(project)?.path
             if (exe != null) servers += McpServerConfig.Stdio("acadus-exp", exe, listOf("--project", worktree.path, "serve", "mcp"))
         }
         return servers
