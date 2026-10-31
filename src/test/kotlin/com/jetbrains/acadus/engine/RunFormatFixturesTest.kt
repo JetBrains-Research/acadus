@@ -189,6 +189,35 @@ class RunFormatFixturesTest : BasePlatformTestCase() {
         }
     }
 
+    fun testFormattingIgnoresTheDefaultLocale() {
+        // The German default is in force: `String.format` without a locale would write a comma.
+        assertEquals("2,5", String.format("%.1f", 2.5))
+        assertEquals("2.5", JsonSelector.formatValue("2.5", ".1f"))
+        assertEquals("1,234.50", JsonSelector.formatValue("1234.5", "%,.2f"))
+        // 0.8765 * 100 is 87.64999999999999 as a double.
+        assertEquals("87.6%", JsonSelector.formatValue("0.8765", ".1%"))
+        assertEquals("87.7%", JsonSelector.formatValue("87.654", "%.1f%%"))
+        assertEquals("3.14", JsonSelector.formatValueStrict("3.14159", "%.2f"))
+    }
+
+    fun testFormatsOutsideTheFixedSetAreRefusedWhenHashedAndStillShown() {
+        for (format in listOf("%e", "%.3g", "%s", "%b", "%a", "%n", "%#.2f", "%1\$.2f", "x %.1f %S")) {
+            try {
+                JsonSelector.formatValueStrict("2.5", format)
+                fail("expected '$format' to be refused")
+            } catch (_: UnsupportedFormatException) {
+            }
+        }
+        // Shown values keep working for any Java conversion, in the root locale.
+        assertEquals("2.500000e+00", JsonSelector.formatValue("2.5", "%e"))
+        // And an output hash is not made for one.
+        val artifact = ArtifactDecl("v", ArtifactKind.VALUE, "m.json", "$.x", "%e")
+        assertNull(OutputHash.of(artifact, """{"x": 2.5}""".toByteArray()))
+        assertNotNull(OutputHash.of(artifact.copy(format = "%.2f"), """{"x": 2.5}""".toByteArray()))
+        // Text that is not a number is never formatted, so the conversion does not matter.
+        assertEquals("n/a", JsonSelector.formatValueStrict("n/a", "%e"))
+    }
+
     // --- git/*.json -----------------------------------------------------------------------------
 
     fun testGitCases() {

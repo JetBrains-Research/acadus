@@ -160,6 +160,8 @@ object RunRecords {
         val m = LinkedHashMap<String, JsonElement>(tree)
         // No exit code is known while the run is queued or running, or when the command never started.
         if (record.exitCode == null) m.remove("exit_code")
+        // `timestamp` is a required key in version 2, though its value may be null.
+        m.putIfAbsent("timestamp", JsonNull)
         for ((k, v) in record.extra) m.putIfAbsent(k, v)
         return writer.encodeToString(JsonElement.serializer(), JsonObject(m)) + "\n"
     }
