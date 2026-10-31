@@ -20,7 +20,7 @@ opt-in `TrajectoryExpIntegrationTest`, with the real acadus-exp and acadus-kb an
 | 3: experiments | acadus-exp #5 and direct commits; plugin #73 and #75; acadus-kb #20 and #21 | The Experiments tab, promotion into the manuscript, results with the experiment block |
 | 4: the agent job layer | plugin #70 and #72 | `claude-cli`, `codex-cli`, `openai-compatible` |
 | 5: implementation | plugin #74; acadus-kb #22 | Plans, branch and worktree, definition of done, feedback proposals |
-| 6: results in the KB, and one trajectory | acadus-kb #21; plugin, the trajectory pull request | The idea trajectory and "Discuss this result". acadus-kb's read-only MCP mode (#23) is used by the implement job |
+| 6: results in the KB, and one trajectory | acadus-kb #21; plugin #76 | The idea trajectory and "Discuss this result". acadus-kb's read-only MCP mode (#23) is used by the implement job |
 
 The implementing agent's acadus-kb MCP server starts with `--read-only` (acadus-kb #23, now merged), for every engine and with no
 deny list; an acadus-kb without the flag falls back to the earlier rule (`claude-cli` only, write tools denied, a warning for the
