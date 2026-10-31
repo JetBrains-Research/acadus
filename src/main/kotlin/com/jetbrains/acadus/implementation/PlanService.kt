@@ -102,15 +102,21 @@ class PlanService(private val project: Project) {
     }
 
     internal fun fromJson(o: JsonObject, idea: KnowledgeBaseService.KbIdea): Plan {
-        fun s(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
+        // Models answer a little loosely (a list of steps for the approach, null for no target, [] for no
+        // parameters), so the reply is read with those variants accepted.
+        fun s(k: String) = when (val v = o[k]) {
+            is JsonPrimitive -> v.contentOrNull.orEmpty().trim()
+            is JsonArray -> v.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, t -> "${i + 1}. $t" }.joinToString("\n")
+            else -> ""
+        }
         fun list(k: String) = (o[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }.filter { it.isNotEmpty() }
         val smokeObj = o["smoke"] as? JsonObject
         val producer = (smokeObj?.get("producer") as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-            .lowercase().replace(Regex("[^a-z0-9_-]+"), "-").trim('-')
+            .lowercase().replace(Regex("[^a-z0-9_]+"), "_").trim('_')
         if (producer.isEmpty()) throw ImplementationException("The plan job named no producer to run as the smoke test.")
         val ref = IdeaRef(idea.id, idea.version, idea.kbId)
         val params = (smokeObj?.get("params") as? JsonObject)?.entries?.associate { it.key to ((it.value as? JsonPrimitive)?.contentOrNull ?: it.value.toString()) }.orEmpty()
-        val smoke = SmokeConfig(producer, (smokeObj?.get("target") as? JsonPrimitive)?.contentOrNull?.trim()?.ifBlank { null }, params)
+        val smoke = SmokeConfig(producer, (smokeObj?.get("target") as? JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.contentOrNull?.trim()?.ifBlank { null }, params)
         val title = s("title").ifBlank { idea.title.ifBlank { idea.id } }
         val criteria = mutableListOf(
             "Producer `$producer` is declared in `.acadus/manifest.yaml` with `tests: ${ref.short}`.",
@@ -178,9 +184,9 @@ class PlanService(private val project: Project) {
         val PLAN_SCHEMA = """
             {"type":"object","required":["title","brief","approach","acceptance_criteria","smoke","out_of_scope"],
              "properties":{
-               "title":{"type":"string"},"brief":{"type":"string"},"approach":{"type":"string"},
+               "title":{"type":"string"},"brief":{"type":"string"},"approach":{"type":["string","array"]},
                "acceptance_criteria":{"type":"array","items":{"type":"string"}},
-               "smoke":{"type":"object","required":["producer"],"properties":{"producer":{"type":"string"},"target":{"type":"string"},"params":{"type":"object"}}},
+               "smoke":{"type":"object","required":["producer"],"properties":{"producer":{"type":"string"},"target":{"type":["string","null"]},"params":{"type":["object","array","null"]}}},
                "out_of_scope":{"type":"array","items":{"type":"string"}}}}
         """.trimIndent()
     }

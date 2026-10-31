@@ -92,15 +92,33 @@ class ImplementationFlowTest : ImplementationTestCase() {
         assertEquals(3.5, job.limits.maxCostUsd)
         assertEquals("implement", job.promptTemplate!!.id)
         assertTrue(job.output is AgentOutput.JsonSchema)
-        val kbServer = job.mcp.single() as McpServerConfig.Stdio
-        assertEquals("acadus-kb", kbServer.name)
-        assertEquals(listOf("--kb", File(base, "literature").path, "serve", "mcp"), kbServer.args.map { it.replace("/private", "") }.let { kbServer.args })
-        // The knowledge base server is for reading: its write tools are denied.
-        assertTrue("mcp__acadus-kb__idea_edit" in job.permissions.deniedTools)
-        assertTrue("mcp__acadus-kb__result_record" in job.permissions.deniedTools)
+        // The fake engine cannot deny tools by name, so acadus-kb is not offered, and the person is told.
+        assertTrue(job.mcp.isEmpty())
+        assertTrue(job.permissions.deniedTools.isEmpty())
         assertTrue(job.prompt, "Measure calibration with and without uncertainty." in job.prompt)
         assertTrue(job.systemPrompt!!, plan.id in job.systemPrompt!! && "acadus/${plan.id}" in job.systemPrompt!!)
         assertFalse("{{" in job.systemPrompt!!)
+    }
+
+    fun testAcadusKbIsReadOnlyForAnEngineThatCanDenyToolsByName() {
+        setRow(AgentRole.IMPLEMENT, engine = "claude-cli")
+        AcadusSettings.getInstance().state.implementMcpIde = false
+        AcadusSettings.getInstance().state.implementMcpExp = false
+        val prepared = impl.prepare(approvedPlan().id)
+        val server = prepared.job.mcp.single() as McpServerConfig.Stdio
+        assertEquals("acadus-kb", server.name)
+        assertEquals(listOf("--kb", File(base, "literature").path, "serve", "mcp"), server.args)
+        assertTrue("mcp__acadus-kb__idea_edit" in prepared.job.permissions.deniedTools)
+        assertTrue("mcp__acadus-kb__result_record" in prepared.job.permissions.deniedTools)
+        assertTrue(prepared.warnings.toString(), prepared.warnings.none { "acadus-kb" in it })
+    }
+
+    fun testAcadusKbIsWithheldFromAnEngineThatCannotDenyToolsAndTheWarningSaysWhy() {
+        AcadusSettings.getInstance().state.implementMcpIde = false
+        AcadusSettings.getInstance().state.implementMcpExp = false
+        val o = impl.implement(approvedPlan().id)
+        assertTrue(fake.submitted.single().first.mcp.isEmpty())
+        assertTrue(o.warnings.toString(), o.warnings.single { "acadus-kb" in it }.contains("no read-only mode"))
     }
 
     fun testMcpServersFollowTheSettings() {
@@ -173,13 +191,28 @@ class ImplementationFlowTest : ImplementationTestCase() {
         assertValidRecord(recordFile(o.worktree, o.record))
     }
 
-    fun testASmokeProducerMissingFromTheManifestFails() {
+    fun testASmokeProducerMissingFromTheManifestFailsWhenNothingElseCanStandInForIt() {
         val plan = approvedPlan(smokeProducer = "ghost")
+        fake.behavior = { job, h ->
+            File(job.workspace!!, "notes.txt").writeText("no producer\n")
+            git(job.workspace!!).add("notes.txt")
+            git(job.workspace!!).commit("Add notes")
+            h.complete(AgentResult(AgentStatus.SUCCEEDED, text = summaryJson))
+        }
         val o = impl.implement(plan.id)
         val smokeCheck = o.record.checks.single { it.check == "smoke-run" }
         assertEquals("failed", smokeCheck.status)
         assertTrue(smokeCheck.message!!, "ghost" in smokeCheck.message!!)
         assertTrue(smokeCalls.isEmpty())
+    }
+
+    fun testARenamedProducerIsRunWhenItIsTheOnlyOneAddedOrChanged() {
+        val plan = approvedPlan(smokeProducer = "ghost")
+        val o = impl.implement(plan.id)
+        assertEquals("probe", smokeCalls.single().second)
+        val c = o.record.checks.single { it.check == "smoke-run" }
+        assertEquals("passed", c.status)
+        assertTrue(c.message!!, c.message!!.startsWith("probe-2026") && "the plan named 'ghost'" in c.message!!)
     }
 
     fun testAFailingSmokeRunIsRecordedWithItsReason() {
@@ -286,7 +319,7 @@ class ImplementationFlowTest : ImplementationTestCase() {
         val plan = approvedPlan()
         File(base, "scratch.txt").writeText("uncommitted\n")
         val o = impl.implement(plan.id)
-        assertTrue(o.warnings.toString(), o.warnings.single().contains("uncommitted"))
+        assertTrue(o.warnings.toString(), o.warnings.any { it.contains("uncommitted") })
         assertTrue(o.done)
         assertFalse(File(o.worktree, "scratch.txt").exists())
     }

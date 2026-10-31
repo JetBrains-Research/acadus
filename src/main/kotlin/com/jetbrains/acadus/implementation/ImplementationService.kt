@@ -170,12 +170,19 @@ class ImplementationService(private val project: Project) {
             )
         )
         val settings = AcadusSettings.getInstance().state
+        // acadus-kb's MCP server has no read-only mode (a local `serve mcp` offers every tool), so it can be
+        // given only to an engine that can deny its write tools by name. See KB_DENY_ENGINES.
+        val kbReadOnly = resolved.engineId in KB_DENY_ENGINES
+        if (settings.implementMcpKb && !kbReadOnly) {
+            warnings += "acadus-kb was not given to the agent: its MCP server has no read-only mode, and the engine ${resolved.engineId} cannot deny tools by name. " +
+                "The plan already holds the idea; use claude-cli for the implement role to let the agent read the knowledge base."
+        }
         val job = jobPlaceholder.copy(
             prompt = planPrompt(plan),
             systemPrompt = system,
             workspace = worktree,
-            permissions = AgentPermissions(PermissionProfile.EDIT_AND_RUN, deniedTools = KB_WRITE_TOOLS.map { "mcp__acadus-kb__$it" }),
-            mcp = mcpServers(worktree),
+            permissions = AgentPermissions(PermissionProfile.EDIT_AND_RUN, deniedTools = if (kbReadOnly) KB_WRITE_TOOLS.map { "mcp__acadus-kb__$it" } else emptyList()),
+            mcp = mcpServers(worktree, withKb = kbReadOnly),
             output = AgentOutput.JsonSchema(SUMMARY_SCHEMA),
             limits = AgentLimits(timeoutMs = settings.implementTimeoutMinutes.coerceAtLeast(1) * 60_000L, maxCostUsd = settings.implementMaxCostUsd.takeIf { it > 0 }),
             promptTemplate = template.ref
@@ -252,7 +259,11 @@ class ImplementationService(private val project: Project) {
             )
         }
         val agentOk = result.succeeded || result.status == AgentStatus.INVALID_OUTPUT
-        val smokeProducer = producers.firstOrNull { it.id == p.plan.smoke.producer }
+        // An agent may rename the planned producer to fit the manifest's rules. When the planned id is gone and exactly
+        // one producer was added or changed, that one is the smoke producer, and the check's message says so.
+        val planned = producers.firstOrNull { it.id == p.plan.smoke.producer }
+        val renamed = if (planned == null && changed.size == 1) changed.single() else null
+        val smokeProducer = planned ?: renamed
         checks += when {
             !agentOk -> RecordCheck(ImplementationRecord.CHECK_SMOKE, "skipped", "The agent job ended as ${result.status.name.lowercase().replace('_', ' ')}, so the smoke run was not started.")
             !manifestOk -> RecordCheck(ImplementationRecord.CHECK_SMOKE, "skipped", "The manifest is not valid, so the smoke run was not started.")
@@ -260,7 +271,8 @@ class ImplementationService(private val project: Project) {
             else -> {
                 val smoke = runCatching { smokeRunner.run(p.worktree, smokeProducer, p.plan.smoke, indicator) }
                     .getOrElse { SmokeResult(false, null, "The smoke run could not start: ${it.message}") }
-                RecordCheck(ImplementationRecord.CHECK_SMOKE, if (smoke.passed) "passed" else "failed", smoke.message?.take(1900))
+                val note = renamed?.let { " (the plan named '${p.plan.smoke.producer}'; ran '${it.id}', the only producer added or changed)" }.orEmpty()
+                RecordCheck(ImplementationRecord.CHECK_SMOKE, if (smoke.passed) "passed" else "failed", (smoke.message.orEmpty() + note).take(1900).ifBlank { null })
             }
         }
         val allPassed = checks.all { it.status == "passed" } && agentOk
@@ -331,11 +343,11 @@ class ImplementationService(private val project: Project) {
 
     private fun planPrompt(plan: Plan): String = "Implement this plan.\n\n" + plan.render()
 
-    private fun mcpServers(worktree: File): List<McpServerConfig> {
+    private fun mcpServers(worktree: File, withKb: Boolean): List<McpServerConfig> {
         val s = AcadusSettings.getInstance().state
         val servers = mutableListOf<McpServerConfig>()
         if (s.implementMcpIde) IdeMcp.url()?.let { servers += McpServerConfig.Http("acadus-ide", it) }
-        if (s.implementMcpKb) {
+        if (s.implementMcpKb && withKb) {
             val kb = KnowledgeBaseService.getInstance(project)
             runCatching {
                 val exe = AcadusKbCli.resolveExecutable(s.acadusKbExecutablePath)
@@ -351,6 +363,9 @@ class ImplementationService(private val project: Project) {
 
     companion object {
         fun getInstance(project: Project): ImplementationService = project.service()
+
+        /** The engines that can deny a tool by its name under EDIT_AND_RUN (codex-cli refuses such a job). */
+        val KB_DENY_ENGINES = setOf("claude-cli")
 
         /** acadus-kb tools that write (they file proposals or start sessions); the agent gets the server for reading only. */
         val KB_WRITE_TOOLS = listOf(

@@ -57,7 +57,7 @@
   decision. **Implement plan** (`acadus_implement_plan`) creates the branch `acadus/<plan id>` in a
   worktree outside the project, writes the `acadus-implementation/1` record (acadus-exp owns the
   format; tests validate against a vendored schema), runs an `implement` job (agentic, edit and run,
-  `implement/v1` system prompt, time and cost limits, acadus-kb read only, acadus-exp over MCP), and
+  `implement/v1` system prompt, time and cost limits, acadus-exp over MCP, and acadus-kb read only for engines that can deny tools by name), and
   checks the definition of done in the worktree: `manifest-valid`, `producer-declares-tests`,
   `smoke-run`. Cancelling marks the record `abandoned`. Proposals drafted from the agent's summary
   (`ideation-edit`, `ideation-suggest`) are filed through `acadus-kb serve mcp` only after you confirm
