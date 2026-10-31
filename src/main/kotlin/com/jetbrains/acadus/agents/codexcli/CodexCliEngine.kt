@@ -137,7 +137,8 @@ class CodexCliEngine : AgentEngine {
 
         val stdin = promptFor(job)
         ApplicationManager.getApplication().executeOnPooledThread {
-            try {
+            // The scratch directory goes before the result is published, so nothing is left once the job has ended.
+            val result = try {
                 // Codex waits for end of input before it starts, so the pipe is always closed.
                 try {
                     processHandler.process.outputStream.use { it.write(stdin.toByteArray(Charsets.UTF_8)) }
@@ -146,12 +147,12 @@ class CodexCliEngine : AgentEngine {
                 }
                 val output = processHandler.runProcess()
                 parser.finish()
-                handle.complete(parser.result(output.exitCode, output.stderr))
+                parser.result(output.exitCode, output.stderr)
             } catch (e: Exception) {
-                handle.complete(AgentResult(AgentStatus.FAILED, error = "Codex invocation failed: ${e.message}"))
-            } finally {
-                scratch?.deleteRecursively()
+                AgentResult(AgentStatus.FAILED, error = "Codex invocation failed: ${e.message}")
             }
+            scratch?.deleteRecursively()
+            handle.complete(result)
         }
         return handle
     }
