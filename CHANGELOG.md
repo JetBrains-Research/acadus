@@ -31,7 +31,9 @@
   projects build without a `.latexmkrc`. Other platforms, other engines, a non-universal biber,
   and bibtex projects are unaffected.
 - The plugin installs on 2026.3 IDEs again (build 263). `untilBuild` was `262.*`, so PyCharm 2026.3 marked
-  Acadus incompatible; it is now `263.*`.
+  Acadus incompatible; it is now `263.*`. On 2026.3 the agent tools that ask before acting (creating
+  or syncing a knowledge base, checking a target) ask with Acadus's own prompt, since the MCP Server
+  plugin moved its prompt where other plugins cannot call it; brave mode still skips the question.
 
 ## [0.2.0] - 2026-10-31
 
