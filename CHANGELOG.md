@@ -4,6 +4,22 @@
 
 ### Fixed
 
+- The IDE froze for seconds at a time in projects with many files. The tool window computed
+  staleness on the UI thread three times per refresh, and each check of a glob input walked the
+  whole project again for every artifact. Staleness is now computed once per burst of events in
+  the background, a pass walks the project once and keeps file hashes between passes (inputs
+  hashes are unchanged under both fingerprint versions), and the Runs and Experiments tabs read
+  their files off the UI thread.
+- Projects without `.acadus/manifest.yaml` get no background work from Acadus: no graph rebuild,
+  staleness pass, compile at startup, or refresh on focus. Focusing the IDE refreshes only the folders of
+  declared inputs and artifacts, not the whole project.
+- `.tex` files are found once and kept until a file or folder changes, skipping excluded folders,
+  `node_modules`, and virtualenvs, so compiles, SyncTeX, and graph rebuilds no longer walk the
+  project each time. Writes under `.acadus/` other than the manifest no longer rebuild the graph,
+  and a rebuild on a background thread gives way to typing.
+- PDFs load off the UI thread, render on one thread per preview, and the page cache is capped at
+  192 MB. Forward SyncTeX reads the caret on the UI thread and skips a line it has just synced.
+
 - A compile whose bibliography step failed was reported as successful: latexmk still writes a PDF
   when biber or bibtex fails, so every citation was silently undefined. A biber or bibtex failure
   is now a compile error that quotes the tool's own error line (from latexmk's output or this
