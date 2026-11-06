@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A compile whose bibliography step failed was reported as successful: latexmk still writes a PDF
+  when biber or bibtex fails, so every citation was silently undefined. A biber or bibtex failure
+  is now a compile error that quotes the tool's own error line (from latexmk's output or this
+  run's `.blg`). `acadus_check_environment` also checks biber and bibtex.
+- On macOS with Xcode 27, TeX Live's universal biber cannot start (its self-extraction uses
+  `lipo -extract_family`, which that lipo rejects). With the `latexmk` engine, Acadus now makes a
+  thin copy of biber with `lipo -thin` once, checks that it runs, caches it under
+  `~/Library/Caches/Acadus/biber/`, and compiles with it first on latexmk's PATH, so biblatex
+  projects build without a `.latexmkrc`. Other platforms, other engines, a non-universal biber,
+  and bibtex projects are unaffected.
+- The plugin installs on 2026.3 IDEs again (build 263). `untilBuild` was `262.*`, so PyCharm 2026.3 marked
+  Acadus incompatible; it is now `263.*`.
+
 ## [0.2.0] - 2026-10-31
 
 ### Added
