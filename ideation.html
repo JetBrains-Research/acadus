@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas and results#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html" aria-current="page"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Ideas and results</b><span>docs/ideation.md</span></div>
+    <h1 id="ideas-and-results">Ideas and results<a class="anchor" href="#ideas-and-results" title="Permanent link">#</a></h1>
+<p>An <a href="https://github.com/JetBrains-Research/acadus-kb">acadus-kb</a> knowledge base can hold the ideas a
+project is testing (its <code>ideation</code> extension) and the results that tested them. Acadus supplies the
+other end of that link: a run of a producer, with the fingerprint that makes it checkable. This page
+covers how a run reaches an idea version. The ideas themselves, their versions and statuses, and how
+results are stored are in acadus-kb's own documentation under "Results" and "The run export format".</p>
+<p>The link is optional. A project with no knowledge base, or a knowledge base without the ideation
+extension, behaves as before.</p>
+<h2 id="what-each-side-keeps">What each side keeps<a class="anchor" href="#what-each-side-keeps" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Acadus (the project)</th>
+<th>acadus-kb (the knowledge base)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The run record in <code>.acadus/runs/</code>, with the run's id and its fingerprint as it stood right after the run</td>
+<td>The idea, its versions, and its status</td>
+</tr>
+<tr>
+<td>The <code>tests</code> declaration of a producer in the manifest, copied into each run record when the run starts</td>
+<td>The result: its outcome, its statement, and a copy of what made the run checkable (script, inputs, hashes, commit)</td>
+</tr>
+<tr>
+<td>The export of a run, <code>.acadus/exports/&lt;run id&gt;.json</code></td>
+<td>The status proposal a result earns, which a person approves</td>
+</tr>
+</tbody>
+</table>
+<p>Acadus never writes into the knowledge base and acadus-kb never reads the project. Each side holds
+the other's id: the result cites the run as <code>acadus:&lt;project&gt;/&lt;producer id&gt;/&lt;run id&gt;</code>, and a
+producer's <code>tests</code> names an idea version.</p>
+<p>The outcome of a result and its statement are yours to write. Acadus does not infer them, and it
+never changes an idea's status. acadus-kb files a proposal for that, and a person decides.</p>
+<h2 id="declaring-what-a-producer-tests">Declaring what a producer tests<a class="anchor" href="#declaring-what-a-producer-tests" title="Permanent link">#</a></h2>
+<p>Add a <code>tests</code> list to a producer in <code>.acadus/manifest.yaml</code>:</p>
+<pre><code class="language-yaml">producers:
+  - id: calibration
+    script: scripts/calibration.py
+    artifacts:
+      - {id: calibration_error, kind: value, path: out/calibration.json, selector: &quot;$.error&quot;}
+    tests:
+      - idea: idea-trust-calibration-probe-k3x5q2
+        version: 2
+        kb: kb-01jb3k9x4q8m2r7t5v6w0y1z2a   # optional
+</code></pre>
+<p><code>idea</code> is the idea's id in the knowledge base, <code>version</code> the version that the producer's runs test,
+and <code>kb</code> the knowledge base's id as <code>acadus-kb id</code> prints it. With <code>kb</code>, acadus-kb refuses to record
+a run in a different knowledge base by mistake. Without it, any knowledge base accepts the entry.
+The declaration is optional: a producer without one exports an empty list, and you name the idea
+version when you record the result.</p>
+<p>A malformed entry is reported as a manifest problem and skipped, the same way the other manifest
+fields are. The <a href="manifest.html#producer-fields">manifest page</a> has the field rules.</p>
+<h2 id="exporting-a-run">Exporting a run<a class="anchor" href="#exporting-a-run" title="Permanent link">#</a></h2>
+<p>Every run of a producer writes its record with a <code>run_id</code> (the same as the file's name in
+<code>.acadus/runs/</code>, claimed when the run starts) and the fingerprint of that run:</p>
+<ul>
+<li>the hash of the inputs (fingerprint version 2: the environment is the interpreter's version and the
+  project's lockfile, never a path);</li>
+<li>the hash of each output the run wrote. An output file last modified before the run started is not
+  this run's, and has no hash;</li>
+<li>the full commit id and whether the tree was dirty, taken from the git repository that holds the
+  producer's script (when that repository is not the project root's own, the record says where it
+  is in <code>repo_root</code>, relative to the project), and for a dirty tree the <code>patch_hash</code>, a hash of the
+  uncommitted changes of tracked files and of the untracked or ignored files the producer uses, so
+  that two dirty runs with different code have different hashes;</li>
+<li>the hashes of the exact stdout and stderr the command wrote, and the run's lifecycle: its <code>state</code>
+  and the times it entered each one;</li>
+<li>the time of the run, and the producer's <code>tests</code> declaration as the manifest had it at that moment.</li>
+</ul>
+<p>A tree counts as dirty when a tracked file has uncommitted changes, and also when the producer's
+script, a declared input, or a file named in its <code>args</code> is untracked, ignored by git, or changed: the
+run used code that no commit holds. Other untracked files, such as the outputs, do not count.</p>
+<p>Exporting an earlier run stays true after the producer or the manifest has changed, because the
+export is built from the record alone. A run recorded by an older version of Acadus has none of this
+and cannot be exported (its <code>tests</code> read as empty); run the producer again.</p>
+<p>Runs of one producer take turns, so two runs never read each other's half-written outputs.</p>
+<p>To export a run, right-click it in the <strong>Runs</strong> tab and choose <strong>Export Run for acadus-kb</strong>, or let an
+agent call <code>acadus_export_run</code>. The file is <code>.acadus/exports/&lt;run id&gt;.json</code> in the <strong><code>acadus-run/2</code></strong>
+format, at most 1,000,000 bytes (acadus-kb's limit), and is written atomically. <code>acadus-run/2</code> is a
+superset of <code>acadus-run/1</code>: every key of <code>/1</code> keeps its name, and the keys marked below are new.
+acadus-exp owns the format and exports the same file for its own runs; see its
+<a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/run-format.md">Run format</a> page for every field and for the checks that refuse an export.
+<code>acadus_export_run</code> takes <code>format: "acadus-run/1"</code> for an acadus-kb that does not read <code>/2</code> yet. <code>.acadus/exports/</code> is local, like <code>runs/</code>: a
+project made by Acadus ignores it in git, and an existing project's <code>.gitignore</code> needs the line
+<code>.acadus/exports/</code>. The file holds:</p>
+<ul>
+<li><code>project</code>: the manifest's top-level <code>project:</code> name when it has one, else the project folder's
+  name, with characters other than letters, digits, and <code>. _ : + -</code> replaced by <code>-</code>.</li>
+<li><code>producer</code>: the id, the script, the inputs, and the artifacts, as the run record kept them.</li>
+<li><code>run</code>: the run record's fields, with <code>in_git</code>, <code>timed_out</code>, and <code>cancelled</code>, and <code>repo</code> for a
+  nested repository. The interpreter's path is left out, since it belongs to one machine; the
+  Python version and the dependency hash are kept when the record has them. New in <code>/2</code>: <code>runner</code>
+  (<code>built-in</code> here), <code>state</code>, <code>environment_identity</code> (<code>kind</code> and <code>identity</code> only), and, for runs
+  that have them, <code>experiment_id</code>, <code>seed</code>, <code>params</code>, and a <code>target</code> reduced to its name and the
+  kinds of its host, scheduler, and environment. The command, working directory, host name,
+  hashes of the logs, and the state history stay in the record.</li>
+<li><code>fingerprint</code>: as the graph's fingerprint, with the full commit. A project outside git has a null
+  commit and <code>in_git: false</code>. New in <code>/2</code>: <code>fingerprintVersion</code> and, for a dirty run, <code>patchHash</code>.</li>
+<li><code>tests</code>: the declaration the record carries.</li>
+</ul>
+<p>A value that is absent is left out of the file. The one <code>null</code> is <code>producedAtCommit</code> outside git or
+before the first commit, since the format requires the key.</p>
+<p>Every path in the file is relative to the project with forward slashes. A run whose script or
+outputs are outside the project (a script registered by absolute path, for instance) is refused with
+the reason, since acadus-kb needs paths that make sense in a clone of the project. A run with no
+script recorded is refused, and so is a run with no commit and a clean tree: commit once and run the
+producer again. A run that has not finished (<code>queued</code>, <code>running</code>, or <code>lost</code>) is refused. A run that
+failed or was cancelled is exported as it is (with its exit code); acadus-kb decides whether to
+accept it.</p>
+<p>Each refusal has a stable code, the same in acadus-exp: <code>invalid-name</code>, <code>not-finished</code>,
+<code>no-fingerprint</code>, <code>inputs-hash-too-long</code>, <code>path-invalid</code>, <code>path-absolute</code>, <code>path-escapes</code>,
+<code>too-many-artifacts</code>, <code>too-many-inputs</code>, <code>no-script</code>, <code>no-commit-clean-tree</code>, <code>bad-commit</code>,
+<code>too-many-tests</code>, and <code>too-large</code>. The Runs tab shows the message; the code is on the
+exception for tools.</p>
+<p>The graph's own fingerprints keep their seven-character commits. Only the run record and the export
+use the full id.</p>
+<h2 id="recording-a-result">Recording a result<a class="anchor" href="#recording-a-result" title="Permanent link">#</a></h2>
+<p>Record a result in the knowledge base with acadus-kb:</p>
+<pre><code class="language-sh">acadus-kb ideation result add --run .acadus/exports/calibration-2026-10-19T09-14-22-481.json \
+    --outcome supports --statement &quot;Calibration error fell by a third.&quot; \
+    --tests idea-trust-calibration-probe-k3x5q2@2
+</code></pre>
+<p><code>--tests</code> takes the short form above or <code>acadus-kb:&lt;kb id&gt;/&lt;idea id&gt;@&lt;n&gt;</code>, and can be left out when
+the export's <code>tests</code> names exactly one idea version. acadus-kb checks
+the export against its schema, that the idea has that version, and the fingerprint, then files a
+status proposal.</p>
+<p>An agent can do the same with <code>acadus_record_result(runId, outcome, statement, tests)</code>. The tool
+exports the run, runs the command above against the project's knowledge base, and returns the result
+id and acadus-kb's own answer, which includes the status proposal.</p>
+<p>The tool exports <code>acadus-run/2</code>. An acadus-kb from before it reads <code>/2</code> answers that it does not
+know the format, and the tool then exports <code>acadus-run/1</code> and tries again, once. It tries instead of
+reading <code>acadus-kb --version</code>, because a build can carry a version number before it has every format of
+that release; the result says in <code>exportFormat</code> which one acadus-kb accepted. Any other failure is
+reported as it is, without a second try. It asks you first, unless MCP
+brave mode is on, because it writes into the knowledge base. The prompt names the idea version the
+result will test and says that a status proposal will be filed for a person to decide. Acadus passes
+each value as <code>--flag=value</code>, so a statement that starts with <code>-</code> reaches acadus-kb intact. The knowledge base has to be a local
+folder with the ideation extension enabled. For a command or a server connection, and for an
+acadus-kb without <code>ideation</code>, the result has <code>supported: false</code> and a message that says why, and
+nothing is written. Run the command where the knowledge base lives instead.</p>
+<p>Agents should ask you for the outcome and the statement. They are findings, and a person owns them.</p>
+<h2 id="the-idea-trajectory">The idea trajectory<a class="anchor" href="#the-idea-trajectory" title="Permanent link">#</a></h2>
+<p>An idea's trajectory is one timeline that joins what acadus-kb knows with what the project holds, by the idea's id and version.
+Open it from <strong>Tools &gt; Acadus &gt; Idea Trajectory</strong> (on a plan, an implementation record, or an experiment file it takes the idea
+from the file; otherwise it lists the knowledge base's ideas), from the <strong>Trajectory</strong> button of the Knowledge Base tab (the
+idea on screen, else the list), from the banner of a plan or an implementation record, from the project view's context menu on
+those files, from the Experiments tab's context menu, or with the agent tool <code>acadus_idea_trajectory</code>. It opens as a
+closeable tab of the Acadus tool window, one per idea.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>From</th>
+<th>Dated at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code>, <code>grounding</code>, <code>session</code>, <code>related-idea</code>, <code>status</code></td>
+<td>acadus-kb's <code>ideation trajectory</code></td>
+<td>The time acadus-kb gives</td>
+</tr>
+<tr>
+<td><code>plan</code></td>
+<td><code>.acadus/plans/&lt;id&gt;.md</code> whose <code>idea</code> is this one</td>
+<td>The plan's <code>created_at</code></td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>The implementation record in <code>.acadus/implementations/</code>, and acadus-kb's <code>code</code> event for the same implementation id</td>
+<td>The record's <code>created_at</code></td>
+</tr>
+<tr>
+<td><code>experiment</code></td>
+<td><code>.acadus/experiments/&lt;id&gt;.yaml</code> whose <code>tests</code> names the idea</td>
+<td>The start of its last invocation, else its first run, else the file's time</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>A run record whose <code>tests</code> names the idea (an experiment's aggregate record included)</td>
+<td>The record's <code>timestamp</code></td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>acadus-kb</td>
+<td>The time acadus-kb gives</td>
+</tr>
+</tbody>
+</table>
+<p>Rules of the join:</p>
+<ul>
+<li>One event per thing. An implementation seen on both sides is one <code>code</code> event, dated by the project's record (acadus-kb can
+  only date it at the earliest run it cites) and enriched with the knowledge base's commit ranges, results, and run count. An
+  experiment that a result names, and a run that a result cites, keep their project event and gain the knowledge base side;
+  the row says <strong>Both</strong> and names the result. A run only the knowledge base knows about stays inside its result.</li>
+<li>Events sort by instant, parsed as instants (<code>...:09.875Z</code> is after <code>...:09Z</code>). Events at the same instant follow the order
+  <code>version</code>, <code>grounding</code>, <code>session</code>, <code>related-idea</code>, <code>plan</code>, <code>code</code>, <code>experiment</code>, <code>run</code>, <code>result</code>, <code>status</code>. An event whose
+  time does not parse sorts last. A result sorts after the runs it cites and after the runs of the experiment it records, since
+  acadus-kb dates it to the second; the time shown stays the one acadus-kb gave.</li>
+<li>Without a usable knowledge base (none connected, a server connection, an acadus-kb without <code>ideation</code>) only the project's side
+  is shown, with a note that says why. For an idea the project has never seen only acadus-kb's side is shown. An idea neither
+  side knows is an error.</li>
+</ul>
+<p>Filters by kind and by idea version (events that name no version always stay) are above the table. Double-click, Enter, or the
+context menu opens the paper of a claim or a concept in the Knowledge Base tab, a session, a result, a plan, a record, or an
+experiment file, the experiment in the Experiments tab, a run's logs, or the diff of a commit range. The knowledge base tab
+opens a concept page for a grounding target that is neither a claim nor a paper, so a challenge slug may land on a missing
+page.</p>
+<p><code>acadus_idea_trajectory(ideaId, kinds, version, limit, open)</code> returns the same events with <code>seenIn</code> and <code>targets</code>, <code>notes</code>, and
+the number of events before the filters. It reads only. With <code>open</code> it also opens the tab.</p>
+<h2 id="discussing-a-result">Discussing a result<a class="anchor" href="#discussing-a-result" title="Permanent link">#</a></h2>
+<p>After a result is recorded, from the Experiments tab or by an agent (<code>acadus_record_result</code>,
+<code>acadus_record_experiment_result</code>), Acadus offers <strong>Discuss this result</strong>. It starts an ideation session in the knowledge base
+(<code>acadus-kb ideation session new</code>, which calls no model and costs nothing, and which every reader of the knowledge base can
+see) and opens it in the Knowledge Base tab. The seed is the result's statement, outcome, the idea version tested with its
+statement, and the experiment's aggregate when there is one.</p>
+<p>acadus-kb has no way to store an opening context with a new session, so the seed goes in as the first turn (<code>ideation say</code>),
+which calls a model and files suggestions. Acadus asks first, says that a turn costs money, and shows the estimate that
+<code>ideation say --plan</code> gives. If you say no, the empty session stays. If an acadus-kb offers <code>--seed</code> on <code>session new</code>
+(Acadus reads that from the command's help), the seed is stored with the session and nothing is asked.</p>
+<p>The agent tool <code>acadus_discuss_result(resultId, send, session)</code> starts the session after one confirmation and returns the
+seed. With <code>send</code> it also sends the seed after a second confirmation that names the estimate, or into the <code>session</code> an earlier
+call returned.</p>
+    
+  </article>
+  <nav class="pager"><a href="knowledge-base.html"><span>previous</span>Knowledge base</a><a href="implementation.html" style="text-align:right"><span>next</span>Implementation</a></nav>
+</main>
+</div>
+</body>
+</html>

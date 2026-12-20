@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifacts#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html" aria-current="page"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Artifacts</b><span>docs/artifacts.md</span></div>
+    <h1 id="artifacts">Artifacts<a class="anchor" href="#artifacts" title="Permanent link">#</a></h1>
+<p>An artifact is something a producer writes that the manuscript shows: a
+figure, or a value read out of a JSON or CSV file. This page covers the ways
+to declare producers and artifacts, how values are selected and formatted,
+and what to do with results that were produced outside the IDE.</p>
+<h2 id="declaring-them">Declaring them<a class="anchor" href="#declaring-them" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register as Producer</td>
+<td>Right-click a Python script in the Project view, <strong>Acadus &gt; Register as Producer</strong>. The dialog lists the output-writing calls it detected; check the ones to declare and edit each id, kind, path, selector, and format</td>
+</tr>
+<tr>
+<td>The intention</td>
+<td>Put the caret on a call that writes an output (<code>plt.savefig(...)</code>, <code>json.dump(...)</code>) and press Alt+Enter, <strong>Acadus: Declare as artifact</strong>. It fills in the kind and path from the call</td>
+</tr>
+<tr>
+<td>The manifest</td>
+<td>Edit <code>.acadus/manifest.yaml</code> directly, with schema validation and completion; see <a href="manifest.html">Manifest</a></td>
+</tr>
+<tr>
+<td>The Python helper</td>
+<td>Declare artifacts in the script itself (below)</td>
+</tr>
+<tr>
+<td>An agent</td>
+<td><code>acadus_detect_artifacts</code>, <code>acadus_declare_artifact</code>, and <code>acadus_register_producer</code>; see <a href="agents.html">Agents</a></td>
+</tr>
+</tbody>
+</table>
+<p>A minimal manifest:</p>
+<pre><code class="language-yaml">version: 1
+producers:
+  - id: train
+    script: train.py
+    inputs:
+      - data/train.csv
+      - config.yaml
+    artifacts:
+      - id: accuracy
+        kind: value
+        path: out/metrics.json
+        selector: &quot;json:.accuracy&quot;
+        format: &quot;.4f&quot;
+      - id: loss_curve
+        kind: figure
+        path: figures/training_loss.pdf
+</code></pre>
+<h2 id="kinds">Kinds<a class="anchor" href="#kinds" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Path</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>figure</code></td>
+<td>Any image or PDF</td>
+<td>Included in the manuscript as it is</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>A JSON or CSV file</td>
+<td>Extracted with <code>selector</code>, which a value needs: without one it renders nothing</td>
+</tr>
+</tbody>
+</table>
+<h2 id="selectors">Selectors<a class="anchor" href="#selectors" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+<th>Selects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>json:&lt;path&gt;</code> or <code>$&lt;path&gt;</code></td>
+<td><code>json:.results.f1</code>, <code>$.results[0].f1</code></td>
+<td>Dotted keys and <code>[i]</code> indexes; no wildcards or filters</td>
+</tr>
+<tr>
+<td><code>csv:col=&lt;name or index&gt;,row=&lt;index or last&gt;</code></td>
+<td><code>csv:col=accuracy,row=last</code></td>
+<td>A column by name (case-insensitive) or 0-based index, and a 0-based row after the header, or <code>last</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>format</code> turns the value into text: <code>.2%</code> (a percentage with 2 decimals),
+<code>.3f</code> (3 decimals), or a printf pattern such as <code>%.4f</code>. See
+<a href="manifest.html#artifact-fields">Manifest</a> for the details.</p>
+<h2 id="inputs">Inputs<a class="anchor" href="#inputs" title="Permanent link">#</a></h2>
+<p><code>inputs</code> lists the files whose changes make the producer's artifacts stale.
+Globs track whole directories:</p>
+<pre><code class="language-yaml">inputs:
+  - data/**/*.csv
+  - src/*.py
+</code></pre>
+<p>The script itself, and any <code>args</code> that name existing files, are always
+tracked as well.</p>
+<h2 id="the-python-helper">The Python helper<a class="anchor" href="#the-python-helper" title="Permanent link">#</a></h2>
+<p>The optional <code>acadus_exp.artifact</code> module, from
+<a href="https://github.com/JetBrains-Research/acadus-exp">acadus-exp</a>, declares artifacts from inside
+the script, so the manifest does not have to be kept by hand:</p>
+<pre><code class="language-python">from acadus_exp.artifact import run_context, figure, value
+
+@run_context(producer_id=&quot;train&quot;, inputs=[&quot;data/raw.csv&quot;])
+def main():
+    # ... training code ...
+    figure(id=&quot;fig_loss&quot;, path=&quot;figures/loss.png&quot;)
+    value(id=&quot;acc&quot;, path=&quot;results/metrics.json&quot;,
+          selector=&quot;$.accuracy&quot;, format=&quot;.2%&quot;)
+
+main()
+</code></pre>
+<p>Install acadus-exp in the project's environment with the line
+<code>acadus-exp @ git+ssh://git@github.com/JetBrains-Research/acadus-exp.git</code> in
+<code>requirements.txt</code>, which initializing a project can add. It needs Python 3.12 or later.
+The <code>ACADUS_PROJECT_ROOT</code> variable that Acadus sets for every run tells the helper where
+the project's <code>.acadus/</code> folder is. Projects that still <code>import acadus</code> keep working
+through acadus-exp's <code>acadus</code> shim; this replaces the <code>acadus-provenance</code> package that
+used to be bundled with the plugin.</p>
+<h3 id="formats-of-a-value">Formats of a value<a class="anchor" href="#formats-of-a-value" title="Permanent link">#</a></h3>
+<p>A value artifact's <code>format</code> is <code>.2%</code>, <code>.3f</code>, or a printf pattern such as <code>%.4f</code>
+or <code>%8.2f|</code>, applied under the root locale (a <code>.</code> decimal separator whatever the
+machine's language). Hashing a value covers the formatted text, so a format must
+be one another tool could reproduce: literal text, <code>%%</code>, and
+<code>%[flags][width][.precision]f</code> with the flags <code>-</code>, <code>+</code>, a space, <code>0</code>, <code>,</code>, and <code>(</code>. A
+pattern with another conversion (<code>%e</code>, <code>%g</code>, <code>%s</code>) still renders in the manuscript, but its
+artifact gets no output hash, so <code>OUTPUT_DRIFTED</code> cannot be reported for it.</p>
+<h2 id="runs-outside-the-ide">Runs outside the IDE<a class="anchor" href="#runs-outside-the-ide" title="Permanent link">#</a></h2>
+<p>A long job on a cluster writes new outputs that you copy into the project.
+The inputs did not change, but the outputs did, so Acadus reports
+<code>OUTPUT_DRIFTED</code>.</p>
+<p><strong>Propagate from Current Outputs</strong>, on the artifact in the <strong>Stale
+Artifacts</strong> tab (or from Find Action with the caret on its binding):</p>
+<ol>
+<li>reads the current output files without running the script;</li>
+<li>writes the new values into the manuscript's generated values file;</li>
+<li>records a fingerprint for these outputs.</li>
+</ol>
+<p>Use it when you trust the files on disk. For <code>INPUT_CHANGED</code>, regenerate
+instead, so the outputs come from the current inputs.</p>
+    
+  </article>
+  <nav class="pager"><a href="concepts.html"><span>previous</span>Concepts</a><a href="running.html" style="text-align:right"><span>next</span>Running producers</a></nav>
+</main>
+</div>
+</body>
+</html>

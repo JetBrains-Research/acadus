@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Implementation#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html" aria-current="page"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Implementation</b><span>docs/implementation.md</span></div>
+    <h1 id="implementation">Implementation<a class="anchor" href="#implementation" title="Permanent link">#</a></h1>
+<p>An idea in the knowledge base can become code on a branch. A person gets a plan, approves it, an agent builds it in its own git worktree, Acadus checks a definition of done, what the work taught goes back to the idea as proposals, and the person reviews the diff and merges. Nothing is pushed or merged for you.</p>
+<p>The steps, in order:</p>
+<ol>
+<li><a href="#plans">Plan from idea</a>: a <code>plan</code> job drafts <code>.acadus/plans/&lt;id&gt;.md</code>.</li>
+<li><a href="#approving">Approve the plan</a>. Only an approved plan can be implemented.</li>
+<li><a href="#implementing">Implement the plan</a>: a branch, a worktree, and an <code>implement</code> job.</li>
+<li><a href="#the-definition-of-done">The definition of done</a>: three checks, run by Acadus in the worktree.</li>
+<li><a href="#feedback-into-ideation">Feedback into ideation</a>: proposals you confirm one by one.</li>
+<li><a href="#review-and-merge">Review and merge</a>.</li>
+</ol>
+<p>All of it works through the <a href="agents.html#agent-jobs-and-engines">agent job layer</a>, so the engine and model of the <code>plan</code> and <code>implement</code> roles are the ones in <strong>Settings &gt; Tools &gt; Acadus &gt; Agents</strong>.</p>
+<h2 id="requirements">Requirements<a class="anchor" href="#requirements" title="Permanent link">#</a></h2>
+<ul>
+<li>The project is a git repository with at least one commit, and an Acadus project (it has <code>.acadus/</code>).</li>
+<li>A knowledge base with the <code>ideation</code> extension, reached as a local folder or through a command (<a href="knowledge-base.html">Knowledge base</a>). A server connection cannot be read from the plugin's CLI.</li>
+<li>An engine for the <code>implement</code> role that runs agentic jobs with a workspace: <code>claude-cli</code> or <code>codex-cli</code>. The <code>openai-compatible</code> engine runs completions only, so it can plan and cannot implement.</li>
+<li>For the smoke run: acadus-exp, or the built-in runner, as chosen in <a href="settings.html">Settings</a>.</li>
+</ul>
+<h2 id="plans">Plans<a class="anchor" href="#plans" title="Permanent link">#</a></h2>
+<p><strong>Tools &gt; Acadus &gt; Implementation &gt; Plan from Idea</strong> lists the knowledge base's ideas and plans the one you pick. In the knowledge base tab, the <strong>Plan from idea</strong> button plans the idea on screen. An agent connected to the IDE can call <code>acadus_plan_idea</code>.</p>
+<p>Acadus reads the idea with <code>acadus-kb ideation show</code> and <code>ideation trajectory</code>, summarizes the manifest and counts the project's files by language, and submits a <code>plan</code> job (a completion, read only, with a JSON Schema for the answer) with the prompt template <code>plan/v1</code>. The reply is rendered to <code>.acadus/plans/&lt;plan id&gt;.md</code> and opened in the editor. The plan is a project file, in git.</p>
+<pre><code class="language-markdown">---
+id: plan-trust-probe-m4n8r1
+idea: idea-trust-calibration-probe-k3x9q2@2
+kb: kb-0123456789abcdefghjkmnpqrs
+status: draft
+created_at: 2026-10-31T09:00:00Z
+approved_at: null
+approved_by: null
+---
+
+# Trust probe
+
+## Brief
+...
+## Approach
+...
+## Acceptance criteria
+
+- Producer `probe` is declared in `.acadus/manifest.yaml` with `tests: idea-trust-calibration-probe-k3x9q2@2`.
+- The smoke run of `probe` (configuration below) finishes successfully through the selected runner.
+- The probe writes out/m.json
+
+Smoke configuration:
+
+```yaml smoke
+producer: probe
+params:
+  n: &quot;5&quot;
+</code></pre>
+<h2 id="out-of-scope">Out of scope<a class="anchor" href="#out-of-scope" title="Permanent link">#</a></h2>
+<ul>
+<li>The manuscript
+```</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><code>plan-&lt;slug&gt;-&lt;6 characters&gt;</code></td>
+</tr>
+<tr>
+<td><code>idea</code></td>
+<td>The idea version the plan implements, <code>&lt;idea id&gt;@&lt;version&gt;</code>; <code>kb</code> is the knowledge base's id when known</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>draft</code>, <code>approved</code>, <code>implemented</code>, or <code>abandoned</code></td>
+</tr>
+<tr>
+<td><code>approved_at</code>, <code>approved_by</code></td>
+<td>Set by approval</td>
+</tr>
+</tbody>
+</table>
+<p>The first two acceptance criteria are written by Acadus, so every plan names the producer to add or change with <code>tests: idea@version</code>, and a smoke configuration. The smoke block is a <code>producer</code> (its manifest id), an optional <code>target</code>, and <code>params</code>. It is what the check runs, so keep it small. Edit the plan freely before approving it; Acadus reads it back as you left it.</p>
+<h2 id="approving">Approving<a class="anchor" href="#approving" title="Permanent link">#</a></h2>
+<p>The banner above a draft plan has <strong>Approve plan</strong>, the Implementation menu has <strong>Approve Plan...</strong>, and <code>acadus_approve_plan</code> does the same for an agent. It asks first, unless MCP brave mode is on, since approval is your decision. Approval records who and when in the frontmatter.</p>
+<h2 id="implementing">Implementing<a class="anchor" href="#implementing" title="Permanent link">#</a></h2>
+<p><strong>Implement Plan...</strong> (menu, or the banner above an approved plan), or <code>acadus_implement_plan</code>:</p>
+<ol>
+<li>The plan file must be committed as it is on disk, because the worktree comes from a commit. Acadus offers to commit it. Other uncommitted changes in the project are not an error: the branch starts from the last commit, and Acadus warns that the agent will not see them.</li>
+<li>It creates the branch <code>acadus/&lt;plan id&gt;</code> in a new worktree at <code>&lt;worktree folder&gt;/&lt;plan id&gt;</code>. The worktree folder is outside the project; the default is <code>&lt;project parent&gt;/.acadus-worktrees/&lt;project&gt;/</code>, created when missing. An existing branch or folder stops the start with the reason.</li>
+<li>It writes the <a href="#the-record">implementation record</a> with state <code>running</code> on the branch and commits it.</li>
+<li>It submits an <code>implement</code> job: agentic, <code>edit-and-run</code>, workspace the worktree, the system prompt <code>implement/v1</code>, and the time and cost limits from settings. The job may use the MCP servers you allowed in settings: the IDE's Acadus tools, acadus-kb, and <code>acadus-exp --project &lt;worktree&gt; serve mcp</code>. acadus-kb is started as <code>acadus-kb --kb &lt;folder&gt; serve mcp --read-only</code>, which offers no tool that writes or costs money, so every engine may have it and no tool is denied. Acadus finds out whether the installed acadus-kb has the flag by reading <code>acadus-kb serve --help</code> once. An older acadus-kb has no such mode, and Acadus then gives the server only to an engine that can deny tools by name (<code>claude-cli</code>), with the write tools denied; for another engine, such as <code>codex-cli</code>, which refuses a job with denied tools, the server is left out and the result carries a warning that says so (the plan already holds the idea).</li>
+<li>When it ends, Acadus checks the definition of done and finalizes the record. Progress shows in the task view; cancelling the task cancels the job and marks the record <code>abandoned</code>.</li>
+</ol>
+<h3 id="what-the-agent-is-told">What the agent is told<a class="anchor" href="#what-the-agent-is-told" title="Permanent link">#</a></h3>
+<p>The system prompt <code>implement/v1</code> sets these rules: work only in the worktree; commit in small steps with clear messages and no AI attribution of any kind; never push, merge, or create other branches; never touch <code>.acadus/runs/</code>, <code>.acadus/implementations/</code>, or the manuscript; declare every added or changed producer in the manifest with <code>tests: idea@version</code>; run the smoke configuration through acadus-exp; leave the work committed; and end with one JSON summary: what was built, deviations from the plan, assumptions that changed, what was hard, and a revised idea statement when the work calls for one.</p>
+<p>Acadus commits changes the agent left uncommitted before the checks, in a commit named after the implementation.</p>
+<h2 id="the-record">The record<a class="anchor" href="#the-record" title="Permanent link">#</a></h2>
+<p><code>.acadus/implementations/&lt;id&gt;.json</code> follows <code>acadus-implementation/1</code>, which acadus-exp owns (<a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/implementations.md">Implementation records</a>). The file name is the <code>id</code> (<code>impl-&lt;slug&gt;-&lt;6 characters&gt;</code>). Acadus writes it at the start (<code>state: running</code>, <code>head_commit: null</code>, <code>ended_at: null</code>) and commits it on the branch. At the end it sets:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>head_commit</code></td>
+<td>The full id of the last commit of the work, before the record's own commit</td>
+</tr>
+<tr>
+<td><code>producers</code></td>
+<td>The producer ids added or changed in the manifest, compared with the base commit</td>
+</tr>
+<tr>
+<td><code>checks</code></td>
+<td><code>{check, status, message}</code> for the three checks</td>
+</tr>
+<tr>
+<td><code>suggestions</code></td>
+<td>The ids of proposals filed from the summary</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td><code>done</code> when every check passed, <code>failed</code> otherwise, <code>abandoned</code> after a cancel</td>
+</tr>
+<tr>
+<td><code>ended_at</code></td>
+<td>When it ended</td>
+</tr>
+</tbody>
+</table>
+<p>and commits the record again. Commit ids are always full. Tests validate every record against a copy of acadus-exp's schema (<code>src/test/testData/implementation/</code>, with its source commit). acadus-exp uses the <code>done</code> records to tell a run's export which implementation stands behind its producer.</p>
+<h2 id="the-definition-of-done">The definition of done<a class="anchor" href="#the-definition-of-done" title="Permanent link">#</a></h2>
+<p>Acadus checks these in the worktree after the job ends:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest-valid</code></td>
+<td>The manifest parses with no problems</td>
+</tr>
+<tr>
+<td><code>producer-declares-tests</code></td>
+<td>At least one added or changed producer declares <code>tests</code> for the plan's idea and version</td>
+</tr>
+<tr>
+<td><code>smoke-run</code></td>
+<td>The plan's smoke configuration runs through the selected runner on the default target (or the plan's target) and succeeds. The message holds the run id</td>
+</tr>
+</tbody>
+</table>
+<p>How the smoke run goes follows the runner setting. With acadus-exp, the run starts in the worktree with the plan's target (or the producer's, or acadus-exp's default) and parameters, and the check's message is the run id. The built-in runner takes no parameters or seed and runs Python scripts only, so a plan whose smoke configuration needs either fails the check with that reason; select acadus-exp, or change the plan. The built-in smoke run executes the script in the worktree with <code>ACADUS_PROJECT_ROOT</code> pointing there and keeps no fingerprinted record of its own; the message names the record a script wrote with <code>acadus_exp.artifact</code>, if any. A missing acadus-exp fails the check and says so. Nothing switches runner for you.</p>
+<p>A job that failed, timed out, or could not start leaves <code>smoke-run</code> as <code>skipped</code>, and so does an invalid manifest. A smoke producer that is not in the manifest fails the check. The state is <code>done</code> only when the job ended and all three passed. A summary the agent could not produce as JSON does not fail good work; it only means there is nothing to draft feedback from.</p>
+<h2 id="feedback-into-ideation">Feedback into ideation<a class="anchor" href="#feedback-into-ideation" title="Permanent link">#</a></h2>
+<p>When the job returns a summary, Acadus drafts proposals for the idea and shows them in a dialog:</p>
+<ul>
+<li>a changed assumption becomes an <code>ideation-suggest</code> of type <code>assumption</code>;</li>
+<li>each thing that was hard becomes an <code>ideation-suggest</code> of type <code>question</code>;</li>
+<li>a revised statement becomes one <code>ideation-edit</code>, with the changed assumptions and deviations as its rationale.</li>
+</ul>
+<p>You can edit or drop each one. Only <strong>File selected</strong> sends anything. Acadus files them with the acadus-kb CLI, <code>ideation suggest</code> and <code>ideation propose-edit</code>, which only file proposals. They are proposals: an author accepts or drops each in acadus-kb. The ids go into the record's <code>suggestions</code> and the record is committed again.</p>
+<p>An agent calls <code>acadus_implementation_feedback</code>. Without <code>confirm: true</code> it returns the drafts and files nothing. With it, the IDE still asks you first unless brave mode is on.</p>
+<h2 id="review-and-merge">Review and merge<a class="anchor" href="#review-and-merge" title="Permanent link">#</a></h2>
+<p><strong>Review Implementation...</strong> (or the <strong>Review the diff</strong> button on the result notification) opens the branch against <code>base_commit</code> in the IDE's diff viewer, one file at a time. <code>acadus_review_implementation</code> returns the commits and changed files. Merge the branch with git or a pull request; Acadus never merges.</p>
+<p>When the branch is merged into the current branch, Acadus offers <strong>Mark plan implemented</strong>, which sets the plan's status to <code>implemented</code>. The action is also in the menu and the plan banner, and <code>acadus_mark_plan_implemented</code> refuses until a merge is detected unless <code>force</code> is set.</p>
+<h2 id="settings">Settings<a class="anchor" href="#settings" title="Permanent link">#</a></h2>
+<p>See <a href="settings.html#implementation">Settings</a>: the worktree folder, the time and cost limits, and which MCP servers the agent gets.</p>
+<h2 id="agent-tools">Agent tools<a class="anchor" href="#agent-tools" title="Permanent link">#</a></h2>
+<p><code>acadus_plan_idea</code>, <code>acadus_plans</code>, <code>acadus_approve_plan</code>, <code>acadus_implement_plan</code>, <code>acadus_implementation_feedback</code>, <code>acadus_review_implementation</code>, and <code>acadus_mark_plan_implemented</code>. See <a href="agents.html#plans-and-implementations">Agents</a>.</p>
+<h2 id="when-something-goes-wrong">When something goes wrong<a class="anchor" href="#when-something-goes-wrong" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Reason and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"The plan file is not committed"</td>
+<td>The worktree comes from a commit. Let Acadus commit it, or commit it yourself</td>
+</tr>
+<tr>
+<td>"The branch ... already exists"</td>
+<td>The plan was started before. Review or delete the branch and its worktree (<code>git worktree remove</code>), then start again</td>
+</tr>
+<tr>
+<td>"The worktree folder ... is inside the project"</td>
+<td>Choose a folder outside the project in settings</td>
+</tr>
+<tr>
+<td>The job ends as "engine not available"</td>
+<td>The engine for the <code>implement</code> role cannot start. Fix it in <strong>Settings &gt; Tools &gt; Acadus &gt; Agents</strong>; nothing switches engine for you</td>
+</tr>
+<tr>
+<td><code>smoke-run</code> failed</td>
+<td>The message names the run id (and the reason). Open the run in the Runs tab or the worktree's <code>.acadus/runs/</code></td>
+</tr>
+<tr>
+<td><code>producer-declares-tests</code> failed</td>
+<td>No added or changed producer has <code>tests: idea@version</code> for the plan's idea version. Edit the manifest on the branch and commit</td>
+</tr>
+</tbody>
+</table>
+    
+  </article>
+  <nav class="pager"><a href="ideation.html"><span>previous</span>Ideas and results</a><a href="ai-rewrites.html" style="text-align:right"><span>next</span>AI rewrites</a></nav>
+</main>
+</div>
+</body>
+</html>

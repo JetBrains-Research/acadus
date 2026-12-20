@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI rewrites#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html" aria-current="page"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>AI rewrites</b><span>docs/ai-rewrites.md</span></div>
+    <h1 id="ai-rewrites">AI rewrites<a class="anchor" href="#ai-rewrites" title="Permanent link">#</a></h1>
+<p>When a bound value changes enough that the sentence around it may no longer
+be accurate, Acadus asks an AI backend for a new wording and shows it as a
+diff to approve or reject. The value itself is always updated exactly; only
+the wording is optional. This page covers the backends and where their
+configuration comes from.</p>
+<h2 id="backends">Backends<a class="anchor" href="#backends" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code CLI</strong> (default)</td>
+<td>Runs the <code>claude</code> CLI headlessly, with whatever Claude Code login the machine has. No API key</td>
+</tr>
+<tr>
+<td><strong>HTTP</strong></td>
+<td>Any OpenAI-compatible chat-completions endpoint (OpenRouter, OpenAI, a local Ollama), with an API key. Runs as a <code>rewrite</code> job on the <code>openai-compatible</code> engine</td>
+</tr>
+<tr>
+<td><strong>None</strong></td>
+<td>No rewrites: the old number is replaced by the new one and nothing else changes</td>
+</tr>
+</tbody>
+</table>
+<p>Pick one in <strong>Settings &gt; Tools &gt; Acadus</strong>; a project can override it in
+HOCON (below). Math, commands, citations, and references in the sentence are
+protected, so the model only changes prose. By default it sees the sentence
+with the value; <code>acadus.ai.context = "paragraph"</code> gives it the surrounding
+paragraph as read-only context.</p>
+<p>Both model backends run as <code>rewrite</code> jobs of the agent layer, so the engine and model also
+come from the <code>rewrite</code> row of <strong>Settings &gt; Tools &gt; Acadus &gt; Agents</strong> (<a href="settings.html#agents">Settings</a>).
+With no row, the backend picks the engine (<code>claude-cli</code> or <code>openai-compatible</code>) and its own model setting
+applies, as before. A row can name <code>codex-cli</code> or another installed engine instead.</p>
+<p>When the backend is unavailable or returns something unusable, Acadus falls
+back to the plain substitution and shows a notification with the reason. The
+manuscript is never left half-changed.</p>
+<h2 id="configuration-layers">Configuration layers<a class="anchor" href="#configuration-layers" title="Permanent link">#</a></h2>
+<p>Settings come from four places; the first that sets a key wins:</p>
+<ol>
+<li><code>.acadus/acadus.conf</code>, in the project and committed to git. <strong>Never</strong> put
+   an API key here; Acadus refuses to read one from this file.</li>
+<li><code>~/.acadus/acadus.conf</code>, for your user on this machine.</li>
+<li><strong>Settings &gt; Tools &gt; Acadus</strong> (backend, endpoint, model, Claude CLI path
+   and model).</li>
+<li>The bundled defaults: the HTTP model <code>openai/gpt-4o-mini</code>, 60 second
+   timeouts, temperature 0.2, and 400 max tokens.</li>
+</ol>
+<p>With no <code>provider</code> in either file, the backend from Settings applies.
+<strong>Change Paper Template…</strong> ignores the <code>acadus.ai</code> keys in these files. Its engine and model come from the
+<code>template-migration</code> row, and <code>claude-cli</code> (the default) uses the Claude CLI path from Settings.</p>
+<p>A project file:</p>
+<pre><code>acadus {
+  ai {
+    provider = &quot;claude-cli&quot;   # &quot;claude-cli&quot;, &quot;http&quot;, or &quot;none&quot;
+    context = &quot;paragraph&quot;     # &quot;sentence&quot; (default) or &quot;paragraph&quot;
+    claude-cli {
+      executable-path = &quot;claude&quot;
+      model = &quot;claude-sonnet-5&quot;
+      request-timeout-seconds = 60
+    }
+  }
+}
+</code></pre>
+<p>A user file switching to HTTP:</p>
+<pre><code>acadus {
+  ai {
+    provider = &quot;http&quot;
+    http {
+      base-url = &quot;https://openrouter.ai/api/v1&quot;
+      model = &quot;openai/gpt-4o-mini&quot;
+      api-key = &quot;sk-or-...&quot;   # the user file only
+    }
+  }
+}
+</code></pre>
+<p>The same files hold other project settings, such as
+<code>acadus.knowledge-base.path</code> (<a href="knowledge-base.html">Knowledge base</a>).</p>
+<h2 id="the-api-key">The API key<a class="anchor" href="#the-api-key" title="Permanent link">#</a></h2>
+<p>Only the HTTP backend needs one. Acadus looks in this order:</p>
+<ol>
+<li>the <code>ACADUS_API_KEY</code> environment variable;</li>
+<li>the <code>OPENAI_API_KEY</code> environment variable;</li>
+<li><code>acadus.ai.http.api-key</code> in <code>~/.acadus/acadus.conf</code>;</li>
+<li>the IDE password safe, set in <strong>Settings &gt; Tools &gt; Acadus</strong>.</li>
+</ol>
+<h2 id="endpoints">Endpoints<a class="anchor" href="#endpoints" title="Permanent link">#</a></h2>
+<p>There is no built-in endpoint: with neither the <strong>Endpoint</strong> setting nor
+<code>acadus.ai.http.base-url</code> set, rewrites fall back to substitution, with a
+notification.</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Base URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenRouter</td>
+<td><code>https://openrouter.ai/api/v1</code></td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td><code>https://api.openai.com/v1</code></td>
+</tr>
+<tr>
+<td>A local Ollama</td>
+<td><code>http://localhost:11434/v1</code></td>
+</tr>
+</tbody>
+</table>
+<p>A local model needs some non-empty API key all the same, for example
+<code>ACADUS_API_KEY=ollama</code>, since the HTTP backend does not run without one.</p>
+    
+  </article>
+  <nav class="pager"><a href="implementation.html"><span>previous</span>Implementation</a><a href="agents.html" style="text-align:right"><span>next</span>Agents</a></nav>
+</main>
+</div>
+</body>
+</html>

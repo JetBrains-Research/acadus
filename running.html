@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running producers#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html" aria-current="page"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Running producers</b><span>docs/running.md</span></div>
+    <h1 id="running-producers">Running producers<a class="anchor" href="#running-producers" title="Permanent link">#</a></h1>
+<p>Regenerating an artifact runs its producer. Two runners can do that, and <strong>Settings &gt; Tools &gt; Acadus &gt;
+Runner</strong> says which one a project uses:</p>
+<table>
+<thead>
+<tr>
+<th>Runner</th>
+<th>What it runs</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>acadus-exp</code> (default)</td>
+<td>Python scripts and commands</td>
+<td>This machine or a remote host, directly or through Slurm, in a virtual environment, uv, conda, or a container</td>
+<td>The plugin calls the <code>acadus-exp</code> command line. Runs survive an IDE restart. See the <a href="https://github.com/JetBrains-Research/acadus-exp/tree/main/docs">acadus-exp documentation</a></td>
+</tr>
+<tr>
+<td><code>built-in</code></td>
+<td>Python scripts</td>
+<td>This machine</td>
+<td>The plugin's own runner: no scheduler, no targets, no parameters, one run at a time, tied to the IDE</td>
+</tr>
+</tbody>
+</table>
+<p>Both write the same run record (version 2, see <a href="manifest.html#run-records">Manifest</a>) into <code>.acadus/runs/</code>,
+so propagation, fingerprints, and staleness work the same whichever runner wrote the outputs. The
+plugin never switches from one runner to the other on its own.</p>
+<h2 id="installing-acadus-exp">Installing acadus-exp<a class="anchor" href="#installing-acadus-exp" title="Permanent link">#</a></h2>
+<p>The plugin looks for <code>acadus-exp</code> in this order: the executable named in the settings, <code>PATH</code>,
+<code>~/.local/bin</code> (where <code>uv tool install</code> puts it), and the project's <code>.venv/bin</code> or <code>venv/bin</code>. The
+settings page lists what it found. An executable named in the settings is never replaced by another
+one: if that path does not run, the plugin treats acadus-exp as missing.</p>
+<p>When acadus-exp is the runner and none is found, nothing runs. A notification (and the result an agent
+gets) says so, with two actions:</p>
+<ul>
+<li><strong>Install acadus-exp</strong> runs <code>uv tool install git+https://github.com/JetBrains-Research/acadus-exp.git</code>
+  as a background task when <code>uv</code> is available, and reports the output. Without <code>uv</code> it shows the command to run.</li>
+<li><strong>Use the built-in runner</strong> switches this project's setting. The setting also switches back in
+  <strong>Settings &gt; Tools &gt; Acadus</strong>.</li>
+</ul>
+<h2 id="targets">Targets<a class="anchor" href="#targets" title="Permanent link">#</a></h2>
+<p>A target says where a run goes and how: a host (<code>local</code>, or an ssh alias from <code>~/.ssh/config</code>), a
+scheduler (<code>direct</code> or <code>slurm</code>), and an environment. Targets live in <code>.acadus/compute.yaml</code> (shared, in git),
+<code>.acadus/compute.local.yaml</code> (yours, git-ignored), and <code>~/.config/acadus/compute.yaml</code>; see acadus-exp's
+<a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/configuration.md">Compute configuration</a>.</p>
+<p>With acadus-exp as the runner, <strong>Regenerate and Propagate</strong> (from a binding in the manuscript) asks for a target
+when more than one valid target is configured. The target the producer's manifest names, or the configured
+default, is preselected, and the last choice for each producer is remembered in your workspace settings
+(not in git). <strong>Check target</strong> in the dialog runs <code>acadus-exp targets check</code> and lists every check as <code>ok</code>,
+<code>warning</code>, or <code>failed</code>. The Provenance tab's context menu has <strong>Regenerate on Target…</strong> and <strong>Check Target…</strong> for a
+producer. <strong>Regenerate All Stale Artifacts</strong>, the intention, and regenerate on save use the remembered target of
+each producer, else the manifest's, else the default.</p>
+<p>With no target configured, acadus-exp runs on an implicit local target and the dialog does not appear. With the
+built-in runner there are no targets and the dialog never appears.</p>
+<p>The IDE's execution timeout applies to runs on a target that runs on this machine. A remote or Slurm run can wait in
+a queue for hours, so it has no timeout from the IDE; cancel it from the task view or the Runs tab.</p>
+<h2 id="what-happens-during-a-run">What happens during a run<a class="anchor" href="#what-happens-during-a-run" title="Permanent link">#</a></h2>
+<ol>
+<li>The plugin starts <code>acadus-exp -q run PRODUCER --detach</code>, with <code>--target</code>, <code>--param NAME=VALUE</code>, and <code>--seed</code> when given.
+   A failure here (an unknown producer or target, invalid parameters, a lock held by another run) has a stable
+   code, which the result and the notification show; no run exists yet.</li>
+<li>It polls <code>acadus-exp status RUN</code> with a growing delay (0.5 s up to 5 s) and reads <code>acadus-exp logs RUN</code> from its
+   last offset, so the progress text shows the latest output line.</li>
+<li>When the run settles (<code>finished</code>, <code>failed</code>, <code>cancelled</code>, or <code>lost</code>), the final record and the log files become the
+   result propagation reads: exit code, stdout, stderr, and the <code>.out</code> and <code>.err</code> files.</li>
+<li>Cancelling the task sends <code>acadus-exp cancel RUN</code> once and waits for the run to end.</li>
+</ol>
+<p>A remote host that cannot be reached (<code>host-unreachable</code>, <code>auth-failed</code>, or <code>host-key</code> from <code>status</code>) is a
+connection problem and the job keeps running there. The progress text says so, the run is not marked failed, and
+polling goes on with a delay that grows to 30 s until the host answers or you cancel. If acadus-exp stops
+answering in another way (no output, output that is not JSON, 30 polls in a row), the plugin stops watching and
+says that it lost contact. The run is left as it is, and <strong>Refresh Status</strong> in the Runs tab asks acadus-exp where it stands.
+A run can stay <code>queued</code> for hours on a cluster; the watch waits for as long as that takes.</p>
+<p>The fingerprint propagation records after a run is the plugin's own, computed from the files as they are. acadus-exp
+computes the inputs hash of its record by the same specification, and a test runs the real acadus-exp and compares
+the two.</p>
+<h2 id="runs-that-outlive-the-ide">Runs that outlive the IDE<a class="anchor" href="#runs-that-outlive-the-ide" title="Permanent link">#</a></h2>
+<p>A detached run keeps going when the IDE closes. Its handle is in <code>.acadus/jobs/</code>. When a project opens, the
+plugin asks acadus-exp for the runs in progress (<code>acadus-exp runs --active</code>, or <code>status</code> with no run for an acadus-exp
+that predates the flag) and follows each one in a
+background task in the task view, with a Cancel button. When such a run ends, a notification says how; for a
+finished run it offers <strong>Propagate from Current Outputs</strong>, which writes the new values into the manuscript. Nothing is
+propagated without that click. A <code>lost</code> run (its job is gone without a result) is shown in the Runs tab and not followed.</p>
+<h2 id="the-runs-tab">The Runs tab<a class="anchor" href="#the-runs-tab" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Producer, Started</td>
+<td>The producer and when the run was created</td>
+</tr>
+<tr>
+<td>State</td>
+<td><code>queued</code>, <code>running</code>, <code>finished</code>, <code>failed</code> (with the exit code), <code>cancelled</code>, or <code>lost</code></td>
+</tr>
+<tr>
+<td>Runner</td>
+<td><code>acadus-exp</code> or <code>built-in</code></td>
+</tr>
+<tr>
+<td>Target</td>
+<td>The target's name; <code>local</code> for the built-in runner</td>
+</tr>
+<tr>
+<td>Detail</td>
+<td>What a scheduler reports, when the record has it: any key that starts with <code>scheduler_</code> or has <code>slurm</code> or <code>pending</code> in its name, such as <code>scheduler_state</code> (<code>PENDING</code>, <code>RUNNING</code>, and for an ended job <code>COMPLETED</code> or <code>TIMEOUT</code>) and <code>scheduler_detail</code> (why a job is pending, such as <code>Priority</code>). The plugin does not know the keys in advance</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>How long the run took</td>
+</tr>
+</tbody>
+</table>
+<p>Double-click opens a run's stderr, else its stdout. The context menu has <strong>Cancel Run</strong> and <strong>Refresh Status</strong> (for
+acadus-exp runs) and <strong>Export Run for acadus-kb</strong>. The table reloads while a run is queued or running.</p>
+<p>A sweep of one producer over parameters and seeds is an <a href="experiments.html">experiment</a>, with a tab of its own.</p>
+<h2 id="producers-that-only-acadus-exp-can-run">Producers that only acadus-exp can run<a class="anchor" href="#producers-that-only-acadus-exp-can-run" title="Permanent link">#</a></h2>
+<p>A producer with a <code>run:</code> block of kind <code>command</code> (or another kind an acadus-exp plugin adds) has no Python script.
+The built-in runner refuses it with a message that points here. A run with parameters (<code>--param</code>) or a seed is refused
+the same way. <a href="manifest.html#version-2">Manifest</a> describes the fields.</p>
+<h2 id="agents">Agents<a class="anchor" href="#agents" title="Permanent link">#</a></h2>
+<p><code>acadus_regenerate</code> and <code>acadus_regenerate_all_stale</code> use the project's runner and report which one ran each
+producer. With acadus-exp they take a <code>target</code>, and <code>acadus_regenerate</code> takes <code>params</code>. <code>acadus_targets</code> lists
+the targets and <code>acadus_check_target</code> runs the checks of one. See <a href="agents.html">Agents</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="artifacts.html"><span>previous</span>Artifacts</a><a href="experiments.html" style="text-align:right"><span>next</span>Experiments</a></nav>
+</main>
+</div>
+</body>
+</html>

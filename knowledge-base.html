@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge base#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html" aria-current="page"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Knowledge base</b><span>docs/knowledge-base.md</span></div>
+    <h1 id="knowledge-base">Knowledge base<a class="anchor" href="#knowledge-base" title="Permanent link">#</a></h1>
+<p>An Acadus project can have a knowledge base of the papers behind it, built by
+<a href="https://github.com/JetBrains-Research/acadus-kb">acadus-kb</a>, the sibling
+project with <a href="https://didactic-adventure-wn74pkr.pages.github.io/">its own documentation</a>. acadus-kb turns papers into a graph of
+concepts, claims, open challenges, and typed links between them, each backed by a quote from the
+paper that it checks against the text. Acadus opens that graph in an editor tab and connects the
+project's agents to it, so they can ground answers and manuscript claims in your literature.</p>
+<p>A knowledge base that has acadus-kb's ideation extension can also hold the results of a project's
+runs, linked to the idea versions they tested: see <a href="ideation.html">Ideas and results</a>.</p>
+<p>The knowledge base is optional. A project without one runs no acadus-kb code at all.</p>
+<p>A project has one personal knowledge base, which can also subscribe to shared knowledge bases on
+an acadus-kb org server (a team's or a division's), and can open those in the same editor tab.
+Servers are optional too: a project with none configured behaves as it always did.</p>
+<h2 id="requirements">Requirements<a class="anchor" href="#requirements" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>acadus-kb 1.1.0 or later</strong> for a knowledge base in a folder, or <strong>2.0.0 or later</strong> when the
+  project connects to a server or subscribes to shared knowledge bases. Acadus asks for 2.0.0 only
+  in those cases and says which of them needs it. Install it as a tool:
+  <code>uv tool install git+ssh://git@github.com/JetBrains-Research/acadus-kb.git</code>
+  (the repository is internal to JetBrains Research). Acadus finds it on PATH or in <code>~/.local/bin</code>;
+  set another path in <strong>Settings &gt; Tools &gt; Acadus &gt; Literature Knowledge Base</strong>. acadus-kb needs
+  Python 3.12 or later of its own; the project's interpreter is never used.</li>
+<li><strong>Claude Code</strong> (<code>claude</code> on PATH, logged in) for the model-backed parts: syncing, adding papers,
+  and the web UI's Ask view. Browsing and agent queries work without it.</li>
+</ul>
+<h2 id="setting-one-up">Setting one up<a class="anchor" href="#setting-one-up" title="Permanent link">#</a></h2>
+<p>Open <strong>Tools &gt; Acadus &gt; Literature Knowledge Base &gt; Set Up Literature Knowledge Base…</strong>,
+the <strong>Knowledge base</strong> line of the tool window's Overview, or the optional step in its
+<strong>Get Started</strong> checklist. The project must be an Acadus project already. You can:</p>
+<ul>
+<li><strong>Create</strong> a knowledge base in the project. It goes in <code>literature/</code>, or wherever
+  <code>acadus.knowledge-base.path</code> in <code>.acadus/acadus.conf</code> points (a path relative to the project
+  root). In a git repository it is created without a repository of its own, so its files are
+  tracked with the rest of the project and a sync leaves its changes for you to commit.</li>
+<li><strong>Link</strong> an existing knowledge base folder (one with <code>acadus-kb.toml</code>). A folder inside the
+  project is saved in <code>.acadus/acadus.conf</code> for everyone; one outside it is saved for you only, as
+  <strong>External knowledge base</strong> in the settings. A linked knowledge base keeps its own git history.</li>
+</ul>
+<p>Either way Acadus then connects Claude Code to it (see below) and excludes the derived
+<code>.acadus-kb/</code> folder (index, text cache, PDFs) from indexing.</p>
+<h2 id="ways-to-reach-a-knowledge-base">Ways to reach a knowledge base<a class="anchor" href="#ways-to-reach-a-knowledge-base" title="Permanent link">#</a></h2>
+<p><strong>Settings &gt; Tools &gt; Acadus &gt; Literature Knowledge Base &gt; Connection</strong> says how this project
+reaches its knowledge base. It is saved for you in the project's IDE settings, not in
+<code>.acadus/acadus.conf</code>, so a collaborator keeps their own.</p>
+<table>
+<thead>
+<tr>
+<th>Connection</th>
+<th>What it means</th>
+<th>What works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Local folder</strong> (default)</td>
+<td>A knowledge base folder on this machine, with acadus-kb run here. Everything on this page before this section</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><strong>Command</strong></td>
+<td>acadus-kb runs somewhere else, through a command prefix: <code>docker exec -i roham-kb</code> or <code>ssh lab-box</code>. Acadus appends <code>acadus-kb --kb &lt;path&gt; -q ...</code>, where the path is the knowledge base's folder as that command sees it</td>
+<td>Status, sync, add (DOIs, arXiv ids, and URLs; files on this machine are not visible there), pull, and the agent tools. No editor tab, since the web server would run inside the container or on the host, and no setup or link actions. Tokens for subscriptions must already be in the remote environment, because a prefix may not pass one on</td>
+</tr>
+<tr>
+<td><strong>Server</strong></td>
+<td>A knowledge base hosted on an org server: its address, the knowledge base's slug, and your access token</td>
+<td>The hosted web UI in the editor tab, <code>acadus_kb_status</code>, and connecting agents to its MCP endpoint. Sync and add run on the server, from its web UI</td>
+</tr>
+</tbody>
+</table>
+<p>Acadus runs no shell for a command prefix: it splits the text the way a terminal would (quotes
+group an argument that holds spaces) and starts the program directly.</p>
+<h2 id="connecting-to-a-server">Connecting to a server<a class="anchor" href="#connecting-to-a-server" title="Permanent link">#</a></h2>
+<p>In the same settings group:</p>
+<ol>
+<li>Enter the <strong>Server address</strong> (for example <code>https://kb.example.org</code>). Plain <code>http</code> is accepted
+   for <code>localhost</code> only, since the token travels in a header.</li>
+<li>Create a personal access token on the server's <strong>My tokens</strong> page and paste it into <strong>Access
+   token</strong>. It goes to the IDE's password safe (the system keychain), under the service
+   "Acadus" and the key <code>acadus.kb.pat:&lt;server address&gt;</code>, the same way an Overleaf token is
+   kept. It is never written to a project file, logged, or put on a command line. A token limited to
+   one knowledge base, or a read-only one, works for what it covers.</li>
+<li><strong>Test connection</strong> asks the server's <code>/api/me</code> who the token is and lists the knowledge bases
+   it can read.</li>
+</ol>
+<p>The field stays empty when a token is stored; typing in it replaces the stored token on Apply.
+<strong>Sign out</strong> deletes the token from the keychain. One token serves every project that signs in to
+the same address.</p>
+<p>If the server answers 401 (the token expired or was revoked), Acadus keeps the stored token,
+marks the server as rejected, and says so in the settings, in the tab, and in <code>acadus_kb_status</code>.
+Paste a new token to clear the mark; a pull or a sign-in that succeeds clears it too. A server
+that cannot be reached gets its own message and is never taken for a refused token.</p>
+<h2 id="subscribing-to-shared-knowledge-bases">Subscribing to shared knowledge bases<a class="anchor" href="#subscribing-to-shared-knowledge-bases" title="Permanent link">#</a></h2>
+<p>With a signed-in server and a personal knowledge base in a local folder, <strong>Refresh List</strong> shows the
+knowledge bases your token can read, with your role on each. Check the ones to follow and press
+<strong>Update Subscriptions</strong> (apply your other changes first; it uses the saved address and token).</p>
+<p>Subscribing adds one <code>[[upstreams]]</code> table per knowledge base to the personal knowledge base's
+<code>acadus-kb.toml</code>:</p>
+<pre><code class="language-toml">[[upstreams]]
+name = &quot;hax&quot;
+url = &quot;https://kb.example.org/kb/hax&quot;
+token_env = &quot;ACADUS_PAT_KB_EXAMPLE_ORG&quot;
+</code></pre>
+<p>acadus-kb has no command that adds a subscription, so Acadus edits the file itself: it appends the
+table or removes its lines and leaves every comment and other line alone. It then runs
+<code>acadus-kb upstreams</code>, which parses the whole file, and puts the original text back if acadus-kb
+refuses the change. The layer name comes from the slug (a name that is taken gets <code>-2</code>).
+<code>token_env</code> is <code>ACADUS_PAT_</code> plus the server's host, so <code>https://kb.example.org</code> becomes
+<code>ACADUS_PAT_KB_EXAMPLE_ORG</code>; a terminal user can export the same variable and use the same file.
+Commit the file if you like: it holds a variable name, never a token.</p>
+<p>When Acadus runs <code>pull</code>, <code>contribute</code>, or the local web server for this knowledge base, it sets each
+subscription's <code>token_env</code> variable to your stored token <strong>in that process's environment only</strong>,
+and only for subscriptions on a server you signed in to. Every other call gets no token.</p>
+<p><strong>Pull Subscribed Knowledge Bases</strong> (or the <code>acadus_kb_pull</code> tool) fetches each subscription's
+snapshot into <code>.acadus-kb/upstreams/&lt;name&gt;/</code>. It costs nothing and makes no model call. A pull
+shows what happened per subscription: <code>pulled</code>, <code>stale</code> (the server refused the token or the knowledge
+base is no longer readable, and the old mirror stays usable), or <code>offline</code>. Reads, including the agents'
+search, then cover your own records and the mirrors; see the
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/federation.html">acadus-kb federation docs</a>.
+Two personal knowledge bases, in two projects, can subscribe to the same shared one: each keeps its
+own <code>[[upstreams]]</code> and mirror, and they share the one stored token.</p>
+<p>Contributing a paper or a concept to a shared knowledge base is the <code>acadus_kb_contribute</code> tool,
+which runs <code>acadus-kb contribute</code> once the installed acadus-kb has it; until then the tool says the
+command is missing and sends nothing.</p>
+<h2 id="browsing">Browsing<a class="anchor" href="#browsing" title="Permanent link">#</a></h2>
+<p><strong>Open Knowledge Base</strong> shows the acadus-kb web UI in an editor tab: Today, papers, concepts,
+challenges, contradictions, traversal, Ask, and the Review page for proposals. The tab starts the
+knowledge base's web server in the background and follows the IDE theme; links to outside pages
+open in your browser. The tab's toolbar has <strong>Sync</strong>, <strong>Plan from idea</strong>, <strong>Reload</strong>, <strong>Open in Browser</strong>, and <strong>Help</strong>.</p>
+<p><strong>Plan from idea</strong> works on the idea the tab shows (<code>Ideas</code>, then an idea): it drafts an implementation plan for that idea version, and the other actions are in <strong>Tools &gt; Acadus &gt; Implementation</strong>. With no idea on screen, it asks which idea. See <a href="implementation.html">Implementation</a>.</p>
+<p><img alt="The knowledge base tab" src="images/knowledge-base.png" /></p>
+<p>The server runs only while a tab shows it. Projects in the same IDE that use the same knowledge
+base share one server; different knowledge bases get their own, on their own ports, so several
+projects never see each other's papers. The tab is not reopened on restart.</p>
+<h3 id="hosted-knowledge-bases">Hosted knowledge bases<a class="anchor" href="#hosted-knowledge-bases" title="Permanent link">#</a></h3>
+<p>With a server connection, <strong>Open Knowledge Base</strong> opens the hosted knowledge base's own web UI,
+<code>&lt;server&gt;/kb/&lt;slug&gt;/</code>, in the same kind of tab. <strong>Open Subscribed Knowledge Base…</strong> (in the same
+menu) opens any knowledge base the project subscribes to, in a tab of its own. Nothing starts on
+this machine for either.</p>
+<p>The tab adds <code>Authorization: Bearer &lt;token&gt;</code> to requests for the server's origin (scheme, host,
+and port, compared exactly, and only over https or plain http to <code>localhost</code>). Requests to any
+other origin get no header, and links that leave the origin open in your browser, which signs in
+the usual way. The server asks for no CSRF token on a bearer request (only cookie and proxy
+identities need one), so the page's saves work as they are. Before the tab loads, Acadus checks
+the token with <code>/api/me</code> and that the token can read the knowledge base, and shows the
+server's answer in the tab if it cannot. A token that is read-only can browse and cannot change
+anything, as in a browser.</p>
+<h2 id="adding-papers-and-syncing">Adding papers and syncing<a class="anchor" href="#adding-papers-and-syncing" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Add to Knowledge Base</strong> in the Project view's context menu adds the selected PDFs and <code>.bib</code>
+  files. Papers that likely duplicate one already there are skipped.</li>
+<li><strong>Sync Knowledge Base</strong> runs acadus-kb over whatever is new or stale: the knowledge base's
+  <code>inbox/</code>, Zotero if you enabled it in <code>acadus-kb.toml</code>, and cards whose prompt changed.</li>
+</ul>
+<p>Both show acadus-kb's own estimate first (papers, cards, and cost), and stop starting model calls
+at <strong>Budget per sync or add</strong> from the settings (default $5). A card costs about $0.25 with
+Sonnet 5. Nothing syncs by itself.</p>
+<p>To have the knowledge base follow your Zotero library, set <code>[sources.zotero]</code> in its
+<code>acadus-kb.toml</code>; acadus-kb reads Zotero's database read-only. Its <code>source_ids.zotero</code> keys are
+the same item keys the Zotero tab shows.</p>
+<h2 id="agents">Agents<a class="anchor" href="#agents" title="Permanent link">#</a></h2>
+<p>Setting up also connects Claude Code in this project:</p>
+<ul>
+<li>the <code>acadus-kb</code> skill in <code>.claude/skills/acadus-kb/</code>, which teaches an agent which tool answers
+  what and how to cite claims as <code>[[&lt;paper_id&gt;#cN]]</code>;</li>
+<li>the knowledge base's own MCP server, named <code>acadus-kb</code>, registered at Claude Code's <strong>local</strong>
+  scope: private to you and to this project directory, with the knowledge base's absolute path,
+  so it is never committed and another project never sees it;</li>
+<li>a "Literature knowledge base" section in the project's <code>CLAUDE.md</code> pointing at the skill.</li>
+</ul>
+<p>With a <strong>server</strong> connection, <strong>Connect Agents to Knowledge Base</strong> registers the hosted knowledge
+base's MCP endpoint, <code>&lt;server&gt;/kb/&lt;slug&gt;/mcp</code>, with Claude Code at local scope, using
+<code>claude mcp add --transport http</code>. The <code>Authorization</code> header it stores is
+<code>Bearer ${ACADUS_PAT_&lt;HOST&gt;}</code>, a variable name that Claude Code fills in from its own environment
+when it connects, so no token is in Claude's configuration or on the command line. Export that
+variable (the steps name it) in the environment Claude Code starts in; <code>claude mcp list</code> warns
+when it is missing. With a <strong>command</strong> connection, connect agents from a terminal
+(<code>acadus-kb agent install claude --docker &lt;container&gt;</code> for a container).</p>
+<p>New Claude Code sessions in the project pick it up. Collaborators run <strong>Connect Agents to
+Knowledge Base</strong> once on their own machine. Run it again after moving the project or upgrading
+acadus-kb; <code>acadus_kb_status</code> reports when it is due.</p>
+<p>A user-wide acadus-kb server you registered yourself under another name stays visible in every
+project, next to this one. Codex keeps its MCP servers user-wide only, so Acadus does not register
+the knowledge base with Codex; see the acadus-kb documentation to do it by hand.</p>
+<p>Agents connected to the IDE's MCP server also get <code>acadus_kb_*</code> tools for setup, showing a record
+to you in the editor tab, the paid runs, pulling subscriptions, and contributing; see
+<a href="agents.html">Agents</a>. <code>acadus_kb_status</code> reports the connection kind, the subscriptions with their
+last pull, and the server (never the token).</p>
+<h2 id="troubleshooting">Troubleshooting<a class="anchor" href="#troubleshooting" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"acadus-kb is not installed"</td>
+<td>Install it with the command above, or set its path in the settings. An IDE started from the Dock may not see your shell's PATH; <code>~/.local/bin</code> is checked anyway</td>
+</tr>
+<tr>
+<td>"acadus-kb 1.0.0 is too old"</td>
+<td><code>uv tool upgrade acadus-kb</code></td>
+</tr>
+<tr>
+<td>The tab says the server did not start</td>
+<td>The message has acadus-kb's own error. <strong>Retry</strong> starts it again; <code>acadus-kb --kb &lt;folder&gt; serve web</code> in a terminal shows the full output</td>
+</tr>
+<tr>
+<td>"another acadus-kb writer holds the lock"</td>
+<td>A sync is already running, from the web UI, another IDE, or a terminal. Wait for it to finish</td>
+</tr>
+<tr>
+<td>Agents do not see the knowledge base</td>
+<td>Run <strong>Connect Agents to Knowledge Base</strong> and start a new Claude Code session; <code>/mcp</code> should list <code>acadus-kb</code></td>
+</tr>
+<tr>
+<td>A knowledge base in a Docker container</td>
+<td>Do not point a local folder connection at a folder a container writes: acadus-kb's writer lock does not hold across the container boundary. Use a <strong>Command</strong> connection (<code>docker exec -i NAME</code>) so acadus-kb runs inside the container</td>
+</tr>
+<tr>
+<td>"acadus-kb 1.1.0 is too old for a server connection or subscriptions"</td>
+<td>These need 2.0.0 or later: <code>uv tool upgrade acadus-kb</code>. A project with one local folder keeps working with 1.1.0</td>
+</tr>
+<tr>
+<td>"rejected the access token: it may have expired or been revoked"</td>
+<td>Create a new token on the server's My tokens page and paste it in the settings. The old one stays in the keychain until you replace it or sign out</td>
+</tr>
+<tr>
+<td>"Could not reach https://..."</td>
+<td>The server is down, the address is wrong, or the network is off. Mirrors you pulled earlier stay readable offline</td>
+</tr>
+<tr>
+<td>"You are not signed in to https://..."</td>
+<td>A subscription names a server that has no stored token on this machine. Enter the server address and a token in the settings</td>
+</tr>
+<tr>
+<td>A pull says <code>stale</code></td>
+<td>The server refused the token, or the knowledge base was removed or you lost access. The previous mirror still answers searches; check the token and your role with the knowledge base's maintainers</td>
+</tr>
+<tr>
+<td>"Your token cannot read '<slug>'"</td>
+<td>The token is limited to another knowledge base, or your role there was removed</td>
+</tr>
+<tr>
+<td>"acadus-kb did not accept the change to acadus-kb.toml, so it was undone"</td>
+<td>acadus-kb read the edited file and refused an entry; the message has its reason. The file is as it was</td>
+</tr>
+<tr>
+<td>The tool says <code>contribute</code> is missing</td>
+<td>The installed acadus-kb has no <code>contribute</code> command yet. Nothing was sent</td>
+</tr>
+<tr>
+<td>A tab for a hosted knowledge base shows a JSON error</td>
+<td>The token is not accepted or cannot read that knowledge base. Reload after fixing it in the settings</td>
+</tr>
+</tbody>
+</table>
+<p>See also: <a href="references.html">References</a>, <a href="settings.html">Settings</a>, and acadus-kb's own
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/getting-started.html">getting started</a>,
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/web-ui.html">web UI</a>, and
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/mcp.html">MCP server</a> pages.</p>
+    
+  </article>
+  <nav class="pager"><a href="references.html"><span>previous</span>References</a><a href="ideation.html" style="text-align:right"><span>next</span>Ideas and results</a></nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overleaf#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html" aria-current="page"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Overleaf</b><span>docs/overleaf.md</span></div>
+    <h1 id="overleaf">Overleaf<a class="anchor" href="#overleaf" title="Permanent link">#</a></h1>
+<p>An Overleaf project is backed by a plain git repository, so Acadus syncs the
+manuscript with that repository directly, with no Overleaf API and no extra
+service.</p>
+<h2 id="connecting">Connecting<a class="anchor" href="#connecting" title="Permanent link">#</a></h2>
+<p><strong>Tools &gt; Acadus &gt; Connect to Overleaf…</strong>, the <strong>Overleaf</strong> line of the tool
+window's Overview, or right-click the manuscript root folder,
+<strong>Acadus &gt; Connect to Overleaf…</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What to enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overleaf project</td>
+<td>The git URL from the Overleaf project menu (<strong>Git</strong>), the bare project id, or <code>https://git@git.overleaf.com/&lt;project id&gt;</code>. Each becomes <code>https://git.overleaf.com/&lt;project id&gt;</code></td>
+</tr>
+<tr>
+<td>Git token</td>
+<td>Overleaf's account-level git token, from the Overleaf account settings. It is kept in the system keychain and never written to a project file</td>
+</tr>
+</tbody>
+</table>
+<p>The remote URL and the last synced commit are project settings
+(<code>.idea/acadus.xml</code>); the token never is.</p>
+<h2 id="pulling-and-pushing">Pulling and pushing<a class="anchor" href="#pulling-and-pushing" title="Permanent link">#</a></h2>
+<p><strong>Tools &gt; Acadus &gt; Pull from Overleaf</strong> and <strong>Push to Overleaf</strong>, the same
+entries on the manuscript root folder's <strong>Acadus</strong> submenu, or the links on the
+<strong>Overleaf</strong> line of the tool window's Overview, which also shows the last
+sync. The submenu only appears on the folder that matches the
+<strong>Manuscript root</strong> setting.</p>
+<p>Sync goes through a hidden clone of the Overleaf project in
+<code>.acadus/overleaf-shadow/</code>, which is git-ignored. A push first fetches and
+merges Overleaf's changes; if both sides changed a file, it stops, shows the
+conflict review below, and pushes nothing until that is settled.</p>
+<p>A push leaves out LaTeX build files: <code>.aux</code>, <code>.log</code>, <code>.fls</code>, <code>.fdb_latexmk</code>,
+<code>.synctex.gz</code>, <code>.out</code>, <code>.toc</code>, <code>.lof</code>, <code>.lot</code>, <code>.bbl</code>, <code>.blg</code>, <code>.bcf</code>,
+<code>.run.xml</code>, <code>.nav</code>, <code>.snm</code>, <code>.vrb</code>, and a <code>.pdf</code> next to a <code>.tex</code> file of the
+same name. When the generated values file or declared figures live outside
+the manuscript root, the synced folder widens to their common ancestor, so
+those references still resolve in Overleaf's project.</p>
+<h3 id="pulling-automatically">Pulling automatically<a class="anchor" href="#pulling-automatically" title="Permanent link">#</a></h3>
+<p><strong>Auto-pull interval (minutes, 0 = manual only)</strong>, up to 1440, in
+<strong>Settings &gt; Tools &gt; Acadus &gt; Overleaf Sync</strong>, pulls in the background. It
+takes effect the next time the project opens. <strong>Sync now</strong> next to it pulls
+at once.</p>
+<h2 id="conflicts">Conflicts<a class="anchor" href="#conflicts" title="Permanent link">#</a></h2>
+<p>When both sides changed a file since the last sync, every conflicting file
+appears in one review. The local content is an editable side of a diff, the
+remote content a read-only reference, and the diff viewer's transfer arrows
+pull in the hunks you want, file by file. A file added or removed entirely on
+one side gets an accept checkbox instead.</p>
+<ul>
+<li><strong>Apply Selected Changes</strong> writes what you assembled for each file.</li>
+<li><strong>Discard</strong> keeps every file as it is locally. Your version goes out with
+  the next push, and the conflict does not come back for a file until it
+  changes again on either side.</li>
+</ul>
+<p>Files that are new locally, or changed only on Overleaf, sync without asking.
+<a href="templates.html">Templates</a> uses the same review for template migration.</p>
+<h2 id="for-agents">For agents<a class="anchor" href="#for-agents" title="Permanent link">#</a></h2>
+<p><code>acadus_overleaf_connect</code>, <code>acadus_overleaf_pull</code>, and <code>acadus_overleaf_push</code>
+do the same; <code>acadus_overleaf_show_conflict</code> shows both sides of a conflict
+and <code>acadus_overleaf_resolve_conflicts</code> settles it. A push asks you first.
+See <a href="agents.html">Agents</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="templates.html"><span>previous</span>Templates</a><a href="references.html" style="text-align:right"><span>next</span>References</a></nav>
+</main>
+</div>
+</body>
+</html>

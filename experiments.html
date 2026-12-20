@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiments#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html" aria-current="page"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Experiments</b><span>docs/experiments.md</span></div>
+    <h1 id="experiments">Experiments<a class="anchor" href="#experiments" title="Permanent link">#</a></h1>
+<p>An experiment is a sweep of one producer over parameters and seeds, declared in
+<code>.acadus/experiments/&lt;id&gt;.yaml</code> and run by <a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/experiments.md">acadus-exp</a>.
+The <strong>Experiments</strong> tab of the Acadus tool window starts one, follows it, compares its configurations, turns a
+number into a value in the manuscript, and records the experiment as one result in the knowledge base.
+Experiments need the acadus-exp runner. With the built-in runner the tab shows a note with a link to the
+runner setting (<a href="running.html">Running producers</a>).</p>
+<h2 id="the-tab">The tab<a class="anchor" href="#the-tab" title="Permanent link">#</a></h2>
+<p>The top table lists every file in <code>.acadus/experiments/</code> (<code>acadus-exp experiment list</code>): the id, the producer,
+the idea version it tests, the state (<code>not-started</code>, <code>running</code>, <code>complete</code>, <code>incomplete</code>), a progress bar of the
+planned runs (finished, failed or cancelled or lost, in progress), and the problems. An invalid file is listed
+with its problems and cannot run. With one experiment, it is selected for you.</p>
+<p>The tables below show the selected experiment:</p>
+<ul>
+<li><strong>Runs.</strong> One row per planned run: the configuration's parameters, the seed, the state (<code>pending</code> before a run
+  exists), the run id, whether an earlier run was reused, and on a Slurm target the scheduler state and detail
+  (<code>PENDING (Priority)</code>). Double-click a row to open that run's logs, the same files as in the
+  <a href="running.html#the-runs-tab">Runs tab</a>.</li>
+<li><strong>Comparison.</strong> One row per configuration and metric (each value artifact of the producer): the mean and the
+  sample standard deviation, <code>n</code>, the minimum and maximum, the number of finished runs, and the failed, cancelled,
+  and lost counts. The columns sort. A configuration with one finished run has no standard deviation, and
+  its cell shows the mean alone. A configuration where nothing finished still has a row, so its failures show.</li>
+</ul>
+<p>The line above the tables gives the state, the progress, the driver (alive, or lost), why the last invocation
+stopped, and the target.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Refresh</td>
+<td>Reads the experiments again. The tab also refreshes by itself while one runs</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Asks for a target (the picker of <a href="running.html#targets">Running producers</a>, preselecting the experiment's own), shows the plan from <code>acadus-exp experiment run --dry-run</code> ("8 runs in 4 configurations: 6 to start, 2 already finished at this commit, 0 beyond the budget of one start"), and starts the experiment on a yes</td>
+</tr>
+<tr>
+<td>Cancel</td>
+<td><code>experiment cancel</code>: the driver stops starting runs and the runs in progress are cancelled</td>
+</tr>
+<tr>
+<td>Aggregate</td>
+<td><code>experiment aggregate</code>: writes <code>.acadus/experiments/&lt;id&gt;/aggregate.json</code></td>
+</tr>
+<tr>
+<td>Open Experiment File</td>
+<td>Opens the YAML file</td>
+</tr>
+<tr>
+<td>Open Logs</td>
+<td>Opens the logs of the selected run</td>
+</tr>
+<tr>
+<td>Promote to Manuscript</td>
+<td>Inserts the selected number into the open <code>.tex</code> file, see below</td>
+</tr>
+<tr>
+<td>Record Result</td>
+<td>Records the experiment in the knowledge base, see below</td>
+</tr>
+</tbody>
+</table>
+<h2 id="following-a-running-experiment">Following a running experiment<a class="anchor" href="#following-a-running-experiment" title="Permanent link">#</a></h2>
+<p>Starting an experiment hands it to a driver process that acadus-exp keeps running in the background. The plugin
+follows it with a background task: it asks <code>experiment status</code> with a growing delay and stops when the driver
+is done. Cancel in the task view cancels the experiment. A remote host that cannot be reached (<code>host-unreachable</code>,
+<code>auth-failed</code>, <code>host-key</code>) is a connection problem and not a failure: the experiment goes on there, and the plugin
+keeps asking, slowly. Closing the IDE leaves the driver running and does not cancel it.</p>
+<p>On project open the plugin reads the experiments' state files (<code>.acadus/experiments/&lt;id&gt;.state.json</code>) and follows
+every experiment whose driver has not ended or that has runs queued or running. A driver that died leaves its runs
+going: the next <code>status</code> finalizes them, the tab says "the driver died; its runs may still be going", and Cancel
+stops them.</p>
+<h2 id="promoting-a-number-into-the-manuscript">Promoting a number into the manuscript<a class="anchor" href="#promoting-a-number-into-the-manuscript" title="Permanent link">#</a></h2>
+<p>Select a row of the comparison and choose <strong>Promote to Manuscript</strong> (or the context menu). The dialog asks for the
+statistic (mean, std, min, max, or n) and a format such as <code>%.3f</code>. The plugin then</p>
+<ol>
+<li>declares a value artifact on a manifest producer named <code>&lt;experiment id&gt;_summary</code> (created on first use, with
+   <code>run: {kind: command, argv: [acadus-exp, experiment, aggregate, &lt;id&gt;]}</code> and the experiment file as its input;
+   the manifest is raised to version 2 if it was version 1),</li>
+<li>inserts <code>\acadusvalue{&lt;artifact id&gt;}</code> at the caret of the open <code>.tex</code> file, and</li>
+<li>adopts the current outputs, so the artifact has a fingerprint and the generated values file has the value.</li>
+</ol>
+<p>The artifact reads the aggregate through acadus-exp's documented selector:</p>
+<pre><code class="language-yaml">- id: sweep_depth_2_lr_0_1_acc_mean
+  kind: value
+  path: .acadus/experiments/sweep/aggregate.json
+  selector: $.by_id.depth_2_lr_0_1.acc.mean
+  format: &quot;%.3f&quot;
+</code></pre>
+<p>Promoting the same number again reuses the artifact, so the value can appear in several places. Regenerating the
+producer runs <code>acadus-exp experiment aggregate</code>, which reads the runs as they are now. That command runs
+<code>acadus-exp</code> by name, so it must be on the <code>PATH</code> of the run environment (a tool install such as
+<code>uv tool install</code> is; a project <code>.venv</code> that is not activated is not, and the run then fails with exit code 127).</p>
+<p>Aggregate first: with no <code>aggregate.json</code> the plugin says so. The standard deviation of a configuration with one
+finished run is refused, since it is not defined. With no <code>.tex</code> file open the artifact is declared, the macro is
+copied to the clipboard, and a notification says where it came from.</p>
+<p><strong>A single run's value.</strong> In the Runs table, the context menu has <strong>Promote this run's value</strong>. The aggregate
+cannot hold one run's number, so the plugin writes <code>.acadus/experiments/&lt;id&gt;/runs/&lt;run id&gt;.json</code> (format
+<code>acadus-promoted-run/1</code>: the run, its configuration, seed, commit, <code>ended_at</code>, and its values, read from the state
+file) and binds <code>$.values.&lt;metric&gt;</code> of that file. The file keeps the value the run produced even after a rerun
+replaces the run that counts for that seed. Commit it with the manuscript.</p>
+<h2 id="the-superseded-warning">The superseded warning<a class="anchor" href="#the-superseded-warning" title="Permanent link">#</a></h2>
+<p>A value that comes from an experiment can be out of date without any file it reads having changed: more runs
+finished after the aggregate was made. The inspection <strong>Acadus: value from a superseded experiment result</strong> puts a
+warning on <code>\acadusvalue{id}</code> when that happens, and its quick fix <strong>Update to the latest result</strong> repairs it.</p>
+<p>A result is <strong>superseded</strong> when a finished run of the same experiment and configuration exists that</p>
+<ol>
+<li>is not one of the runs the bound result cites (the aggregate's <code>run_ids</code> for that configuration, or the
+   pinned run itself),</li>
+<li>ended after the latest run the bound result cites (<code>ended_at</code>, else the record's <code>timestamp</code>), and</li>
+<li>was made at the commit of the bound result or at a commit that descends from it (<code>git merge-base
+   --is-ancestor</code>). Outside git, or when the bound result has no commit, only the first two rules apply. A run
+   on another branch is ignored.</li>
+</ol>
+<p>For a pinned run, "same configuration" also means the same seed. The check reads <code>.acadus/runs/</code> and the aggregate
+file, never runs a process of its own except <code>git merge-base</code>, and leaves the aggregate records alone (acadus-exp's
+record of an <code>experiment aggregate</code>, the <code>&lt;id&gt;-aggregate</code> pseudo-producer, is not a producer in the graph).</p>
+<p>An aggregate that was written again is not "newer" by this rule. Its numbers differ from the text, and the usual
+stale check (value mismatch) reports that.</p>
+<p>The fix, for an <strong>aggregate value</strong>, runs <code>experiment aggregate</code> again and adopts the new file. For a <strong>pinned run</strong>
+it pins the newest newer run and points the artifact at that file. Both run in the background and end with a
+notification.</p>
+<h2 id="recording-an-experiment-as-a-result">Recording an experiment as a result<a class="anchor" href="#recording-an-experiment-as-a-result" title="Permanent link">#</a></h2>
+<p><strong>Record Result</strong> (and the agent tool <code>acadus_record_experiment_result</code>) records the experiment in the project's
+knowledge base as one result that cites every finished run. You choose the outcome and write the statement. The plugin runs
+<code>acadus-exp experiment export &lt;id&gt; --outcome ... --statement ...</code>, which writes the run exports and a bundle
+into <code>.acadus/exports/&lt;id&gt;/</code> and prints the command, and then runs that <code>acadus-kb ideation result add</code> command
+on the knowledge base folder, every value passed as <code>--flag=value</code>. acadus-kb files a status proposal for you to
+decide and never changes an idea's status. The same limits as for <a href="ideation.html">one run</a> apply: a knowledge
+base in a local folder with the <code>ideation</code> extension. An experiment with unfinished runs is refused by acadus-exp.</p>
+<p>An older acadus-kb may not read the bundle or the <code>acadus-run/2</code> format. The plugin decides from acadus-kb's own
+error text and tries these in order:</p>
+<ol>
+<li><code>acadus-run/2</code> with <code>--experiment &lt;bundle&gt;</code>.</li>
+<li>When the error says <code>unrecognized arguments</code> and names <code>--experiment</code> (argparse of a build without the option),
+   it exports again with <code>--omit-experiment</code>. The result then has no experiment block.</li>
+<li>When the error says <code>unknown run export format</code> (a build that reads only <code>acadus-run/1</code>), it exports again with
+   <code>--run-format acadus-run/1 --omit-experiment</code>.</li>
+</ol>
+<p>Any other error is reported at once. The notification (and the tool's <code>experimentIncluded</code> and <code>attempts</code>) says
+which form was recorded.</p>
+<h2 id="agents">Agents<a class="anchor" href="#agents" title="Permanent link">#</a></h2>
+<p><code>acadus_experiments</code>, <code>acadus_experiment_status</code>, <code>acadus_experiment_compare</code>, <code>acadus_run_experiment</code>,
+<code>acadus_cancel_experiment</code>, and <code>acadus_record_experiment_result</code> do the same from an agent. See <a href="agents.html#experiments">Agents</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="running.html"><span>previous</span>Running producers</a><a href="manifest.html" style="text-align:right"><span>next</span>Manifest</a></nav>
+</main>
+</div>
+</body>
+</html>

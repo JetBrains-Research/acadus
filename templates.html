@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Templates#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html" aria-current="page"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Templates</b><span>docs/templates.md</span></div>
+    <h1 id="templates">Templates<a class="anchor" href="#templates" title="Permanent link">#</a></h1>
+<p>A manuscript can start from a real venue template instead of a bare
+<code>article</code> skeleton, and move to a different venue later, for instance to
+resubmit after a rejection.</p>
+<h2 id="bundled-templates">Bundled templates<a class="anchor" href="#bundled-templates" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th>Class or style</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Plain</strong></td>
+<td><code>article</code></td>
+<td>A minimal skeleton with no venue conventions</td>
+</tr>
+<tr>
+<td><strong>ACM</strong></td>
+<td><code>acmart</code> (<code>sigconf</code>)</td>
+<td>ACM conference proceedings</td>
+</tr>
+<tr>
+<td><strong>IEEE</strong></td>
+<td><code>IEEEtran</code> (<code>conference</code>)</td>
+<td>IEEE conferences</td>
+</tr>
+<tr>
+<td><strong>NeurIPS</strong></td>
+<td><code>neurips_2026</code></td>
+<td>Includes the mandatory paper checklist</td>
+</tr>
+<tr>
+<td><strong>ICML</strong></td>
+<td><code>icml2026</code></td>
+<td>With <code>algorithm</code> and <code>algorithmic</code> support</td>
+</tr>
+<tr>
+<td><strong>ICLR</strong></td>
+<td><code>iclr2026_conference</code></td>
+<td>In the NeurIPS lineage</td>
+</tr>
+<tr>
+<td><strong>AAAI</strong></td>
+<td><code>aaai2026</code></td>
+<td>Strict about packages and commands; its style skill lists the forbidden ones</td>
+</tr>
+</tbody>
+</table>
+<p>Each template's class, style, and bibliography files come unmodified from the
+venue's official author kit, and each was compiled end to end, in both its
+anonymous and camera-ready modes, before it was bundled.
+<code>src/main/resources/templates/&lt;id&gt;/guidelines.md</code> has the research notes
+behind each one, including the places where a venue's own instructions
+disagreed with what its class file does.</p>
+<h2 id="picking-one">Picking one<a class="anchor" href="#picking-one" title="Permanent link">#</a></h2>
+<p>Choose a template in the <strong>New Project</strong> wizard, or in <strong>Tools &gt; Acadus &gt; Initialize
+Research Project…</strong> for an existing repository. A venue template also
+scaffolds:</p>
+<ul>
+<li>a style-adherence skill at <code>.claude/skills/style-&lt;id&gt;/SKILL.md</code>: a
+  checklist of the venue's formatting rules (caption placement, forbidden
+  packages and commands, anonymization, page limits) for AI agents to follow
+  before they edit the manuscript;</li>
+<li>a short section in <code>CLAUDE.md</code> pointing at that skill.</li>
+</ul>
+<p>The project remembers its template. It is not a Settings field; change it
+with <strong>Change Paper Template…</strong>.</p>
+<h2 id="changing-the-template">Changing the template<a class="anchor" href="#changing-the-template" title="Permanent link">#</a></h2>
+<p><strong>Tools &gt; Acadus &gt; Change Paper Template…</strong> migrates the manuscript to another bundled
+template.</p>
+<ol>
+<li><strong>Uncommitted changes.</strong> With a dirty git working tree, Acadus asks you to
+   commit first or to proceed anyway, since Claude Code is about to rewrite
+   manuscript content and a clean tree keeps the change easy to review and
+   revert.</li>
+<li><strong>Preparation</strong>, in the background. Acadus copies the manuscript to a
+   shadow folder, swaps the old venue's class, style, and bibliography style
+   files for the new venue's, and asks Claude Code (the <strong>Claude CLI path</strong>
+   from Settings) to reconcile <code>main.tex</code> and the files it includes with the
+   new venue. Your content (title, abstract, sections, tables, figures,
+   citations) is kept; only what the venue requires changes (the preamble,
+   caption placement, author macros, anonymization, bibliography commands).
+   The result is compiled as a check.</li>
+<li><strong>Review.</strong> The venue's own files are applied as they are, since they
+   follow from the choice of template. Each changed content file (<code>main.tex</code>,
+   included <code>.tex</code> files, <code>references.bib</code>) gets an interactive diff: the
+   current content is editable, the reconciled content is a read-only
+   reference, and the diff viewer's transfer arrows pull in the hunks you
+   want. You can accept none, all, or any mix.</li>
+<li><strong>Apply or discard.</strong> Applying writes the reviewed result, swaps the style
+   skill and the <code>CLAUDE.md</code> section for the new venue's, records the new
+   template, and recompiles. Discarding deletes the shadow copy and leaves
+   the project as it was.</li>
+</ol>
+<p><a href="overleaf.html">Overleaf</a> pull conflicts use the same review.</p>
+<p>Agents run the migration as <code>acadus_prepare_template_migration</code>, then
+<code>acadus_apply_template_migration</code> (all content changes, or a chosen subset) or
+<code>acadus_discard_template_migration</code>; see <a href="agents.html">Agents</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="manuscript.html"><span>previous</span>Manuscript</a><a href="overleaf.html" style="text-align:right"><span>next</span>Overleaf</a></nav>
+</main>
+</div>
+</body>
+</html>

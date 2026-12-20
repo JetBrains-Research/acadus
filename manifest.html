@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The manifest#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html" aria-current="page"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Manifest</b><span>docs/manifest.md</span></div>
+    <h1 id="the-manifest">The manifest<a class="anchor" href="#the-manifest" title="Permanent link">#</a></h1>
+<p><code>.acadus/manifest.yaml</code> declares the project's producers and their artifacts.
+The IDE validates it against a bundled JSON schema and completes its fields.
+Optional fields left out take the defaults listed here.</p>
+<h2 id="top-level">Top level<a class="anchor" href="#top-level" title="Permanent link">#</a></h2>
+<pre><code class="language-yaml">version: 2      # required: 1, or 2 for the fields below
+project: my-paper  # optional: the name acadus-kb run exports use
+producers: []   # the producer declarations
+</code></pre>
+<p><code>project</code> is optional. Without it, run exports use the project folder's name. Either way the
+name is cut down to letters, digits, and <code>. _ : + -</code>, the characters acadus-kb allows.</p>
+<h2 id="producer-fields">Producer fields<a class="anchor" href="#producer-fields" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>required</td>
+<td>Unique identifier: letters, digits, and underscores</td>
+</tr>
+<tr>
+<td><code>script</code></td>
+<td>string</td>
+<td>required (or <code>run</code>)</td>
+<td>The Python script, relative to the project root</td>
+</tr>
+<tr>
+<td><code>interpreter</code></td>
+<td>string</td>
+<td><code>"project"</code></td>
+<td>An interpreter path, or <code>"project"</code> for the project's Python SDK</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>list of strings</td>
+<td><code>[]</code></td>
+<td>Command-line arguments for the script</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>map of strings</td>
+<td><code>{}</code></td>
+<td>Environment variables for the run</td>
+</tr>
+<tr>
+<td><code>cwd</code></td>
+<td>string</td>
+<td>project root</td>
+<td>Working directory of the run</td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>list of strings</td>
+<td><code>[]</code></td>
+<td>Input paths or globs (a single string works too); a change makes the artifacts stale. The script and any <code>args</code> that name existing files are always tracked as well</td>
+</tr>
+<tr>
+<td><code>artifacts</code></td>
+<td>list of artifacts</td>
+<td>required unless <code>values</code> is used</td>
+<td>The outputs this producer writes</td>
+</tr>
+<tr>
+<td><code>values</code></td>
+<td>a values block</td>
+<td>none</td>
+<td>Several values read from one file (below)</td>
+</tr>
+<tr>
+<td><code>tests</code></td>
+<td>list of test entries</td>
+<td><code>[]</code></td>
+<td>The idea versions in an acadus-kb knowledge base that this producer's runs test (below)</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>map</td>
+<td>none</td>
+<td>Version 2: how the producer runs; replaces <code>script</code> (below)</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>map</td>
+<td>none</td>
+<td>Version 2: declared parameters (below)</td>
+</tr>
+<tr>
+<td><code>params_style</code></td>
+<td><code>args</code>, <code>env</code>, or <code>both</code></td>
+<td><code>both</code></td>
+<td>Version 2: how parameters reach the command</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>string</td>
+<td>none</td>
+<td>Version 2: the default target, a name from the compute configuration</td>
+</tr>
+</tbody>
+</table>
+<h2 id="version-2">Version 2<a class="anchor" href="#version-2" title="Permanent link">#</a></h2>
+<p>Version 2 is the version <a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/manifest.md">acadus-exp</a>
+reads, a superset of version 1: every version 1 field keeps its meaning, and <code>script:</code> stays valid. The plugin
+reads version 2 and keeps what it does not run itself.</p>
+<pre><code class="language-yaml">version: 2
+producers:
+  - id: train
+    run: {kind: python, script: scripts/train.py, interpreter: .venv/bin/python, args: [--fast]}
+    params:
+      lr: {default: 0.1}
+      epochs: {default: 10, type: int}
+    target: cluster
+    artifacts: [{id: acc, kind: value, path: out/m.json, selector: &quot;$.acc&quot;}]
+  - id: prep
+    run: {kind: command, shell: &quot;make data&quot;}
+    artifacts: [{id: data, kind: figure, path: out/data.png}]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What the plugin does with it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run: {kind: python, script, interpreter, args}</code></td>
+<td>Same as the producer-level <code>script</code>, <code>interpreter</code>, and <code>args</code>; both runners run it. Giving <code>script</code> and <code>run</code> together is reported and <code>run</code> is used</td>
+</tr>
+<tr>
+<td><code>run: {kind: command, argv or shell}</code></td>
+<td>Kept as written. Only acadus-exp runs it; the built-in runner refuses it with a message. The producer has no script, so only its <code>inputs</code> are tracked</td>
+</tr>
+<tr>
+<td><code>run</code> of another kind</td>
+<td>Kept as written, for acadus-exp runner plugins</td>
+</tr>
+<tr>
+<td><code>params</code>, <code>params_style</code></td>
+<td>Kept as written and passed to acadus-exp (<code>--param NAME=VALUE</code>); the plugin does not validate them. <code>acadus_list_producers</code> shows the names</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>The target a run uses when none is chosen. Only acadus-exp has targets</td>
+</tr>
+</tbody>
+</table>
+<p>Version 1 files with these keys get a problem for each, since they need version 2. Writes by the plugin
+(declaring an artifact, registering a producer) keep every key of the file, version 2 ones included, and
+keep the file's <code>version</code>. <code>acadus-exp manifest migrate</code> rewrites a version 1 file as version 2.</p>
+<p>Fields that acadus-exp may add to a run record (<code>scheduler_state</code>, <code>scheduler_detail</code>, a Slurm state, a pending
+reason) appear in the Runs tab's <strong>Detail</strong> column without the plugin knowing their names.</p>
+<h2 id="artifact-fields">Artifact fields<a class="anchor" href="#artifact-fields" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>required</td>
+<td>Unique across the whole manifest: letters, digits, and underscores, which is all the manuscript macros match</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>figure</code> or <code>value</code></td>
+<td>required</td>
+<td>The artifact's type</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>string</td>
+<td>required</td>
+<td>The output path, relative to the project root</td>
+</tr>
+<tr>
+<td><code>selector</code></td>
+<td>string</td>
+<td>none</td>
+<td>Required for values: <code>$.path</code> or <code>json:.path</code> (dotted keys and <code>[i]</code> indexes only), or <code>csv:col=X,row=Y</code>. Without one, nothing is rendered</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>none</td>
+<td><code>.2%</code> (a percentage, 2 decimals), <code>.3f</code> (3 decimals), or a printf pattern starting with <code>%</code>, such as <code>%.4f</code> or <code>%.1f%%</code>. Non-numeric values pass through unformatted; other Python format specs such as <code>.3e</code> or <code>,.0f</code> are not supported</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-tests-list">The tests list<a class="anchor" href="#the-tests-list" title="Permanent link">#</a></h2>
+<p>A producer whose runs test an idea in an acadus-kb knowledge base can say which one, so a run
+export names it (see <a href="ideation.html">Ideas and results</a>):</p>
+<pre><code class="language-yaml">- id: calibration
+  script: scripts/calibration.py
+  artifacts: [{id: err, kind: value, path: out/calibration.json, selector: &quot;$.error&quot;}]
+  tests:
+    - idea: idea-trust-calibration-probe-k3x5q2
+      version: 2
+      kb: kb-01jb3k9x4q8m2r7t5v6w0y1z2a   # optional
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>idea</code></td>
+<td>string, required</td>
+<td>The idea's id: <code>idea-</code>, lower-case words and digits joined by <code>-</code>, and a 6-character suffix</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>positive integer, required</td>
+<td>The version of the idea that is tested</td>
+</tr>
+<tr>
+<td><code>kb</code></td>
+<td>string</td>
+<td>The knowledge base's id (<code>kb-</code> and 26 characters, as <code>acadus-kb id</code> prints it); optional</td>
+</tr>
+</tbody>
+</table>
+<p>An entry with a wrong id, a version that is not a positive integer, or a missing field is reported as
+a manifest problem and left out. At most 100 entries are used. Each run copies the list into its run
+record when it starts, so a later edit does not change what an earlier run's export says.</p>
+<h2 id="the-values-block">The values block<a class="anchor" href="#the-values-block" title="Permanent link">#</a></h2>
+<p>A producer whose values all come from one file can declare them with a
+<code>values</code> block instead of an <code>artifacts</code> list:</p>
+<pre><code class="language-yaml">- id: metrics
+  script: eval.py
+  values:
+    path: out/metrics.json
+    artifacts:
+      - id: f1
+        selector: &quot;json:.f1&quot;
+        format: &quot;.3f&quot;
+      - id: precision
+        selector: &quot;json:.precision&quot;
+        format: &quot;.3f&quot;
+</code></pre>
+<h2 id="the-values-shorthand-inside-artifacts">The values shorthand inside <code>artifacts</code><a class="anchor" href="#the-values-shorthand-inside-artifacts" title="Permanent link">#</a></h2>
+<p>An entry with <code>kind: values</code> expands into one value artifact per key of
+<code>entries</code>, with the id <code>&lt;prefix&gt;&lt;key&gt;</code>:</p>
+<pre><code class="language-yaml">- id: metrics
+  script: eval.py
+  artifacts:
+    - kind: values
+      path: results/metrics.json
+      prefix: m_          # optional; without it the keys are the ids
+      entries:
+        acc: {selector: &quot;$.accuracy&quot;, format: &quot;.2%&quot;}
+        f1: {selector: &quot;$.f1&quot;, format: &quot;.3f&quot;}
+</code></pre>
+<p>This declares <code>m_acc</code> and <code>m_f1</code>. It mixes freely with ordinary
+<code>{id, kind, path, selector, format}</code> entries in the same list.</p>
+<h2 id="run-records">Run records<a class="anchor" href="#run-records" title="Permanent link">#</a></h2>
+<p>Every run writes up to three files to <code>.acadus/runs/</code>, which the Runs tab lists:
+<code>&lt;producer&gt;-&lt;timestamp&gt;.json</code> (the record), <code>.out</code> (stdout), and <code>.err</code> (stderr). A stream
+that wrote nothing has no file. The run id is the file's name without <code>.json</code>, and the file is
+claimed (created empty) before the command starts, so two runs never take the same name.
+<a href="ideation.html">Ideas and results</a> explains how a run is exported for acadus-kb.</p>
+<p>The record is <strong>run record version 2</strong>, the format that acadus-exp also writes and that its
+<a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/run-format.md">Run format</a> page specifies. Acadus's built-in runner fills in:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code>, <code>runner</code></td>
+<td><code>2</code>, and <code>built-in</code> (acadus-exp's records say <code>acadus-exp</code>, and add <code>target</code>, <code>job_id</code>, <code>params</code>, and <code>seed</code>)</td>
+</tr>
+<tr>
+<td><code>state</code>, <code>state_history</code></td>
+<td><code>running</code> while the command goes, then <code>finished</code> (exit code 0), <code>failed</code> (a nonzero exit code, a timeout, or a command that never started), or <code>cancelled</code>, each with its time</td>
+</tr>
+<tr>
+<td><code>producer_id</code>, <code>script</code>, <code>inputs</code>, <code>artifacts</code>, <code>tests</code></td>
+<td>The producer as the manifest had it when the run started</td>
+</tr>
+<tr>
+<td><code>exit_code</code>, <code>duration_ms</code>, <code>timed_out</code>, <code>cancelled</code></td>
+<td>How the command ended. <code>exit_code</code> is left out while the run is going and when the command never started</td>
+</tr>
+<tr>
+<td><code>timestamp</code>, <code>started_at</code>, <code>ended_at</code></td>
+<td>When the run was created, started, and ended (UTC)</td>
+</tr>
+<tr>
+<td><code>command</code>, <code>cwd</code>, <code>host_name</code></td>
+<td>What was run, where, and on which machine. These stay in the record and are not exported</td>
+</tr>
+<tr>
+<td><code>environment_identity</code>, <code>env_signature</code></td>
+<td>The environment the inputs hash holds: <code>bare</code> with <code>python=&lt;version&gt;</code> and <code>lock=&lt;hash&gt;</code> when the project has a lockfile. <code>env_signature</code> keeps the Python version and dependency hash for older readers, without the interpreter's path</td>
+</tr>
+<tr>
+<td><code>fingerprint_version</code>, <code>inputs_hash</code>, <code>outputs_hash</code></td>
+<td>The fingerprint as it was right after the run, and which rules computed it</td>
+</tr>
+<tr>
+<td><code>produced_at_commit</code>, <code>produced_at</code>, <code>produced_dirty</code>, <code>in_git</code>, <code>repo_root</code>, <code>patch_hash</code></td>
+<td>The commit and whether the tree was dirty, from the repository that holds the script. <code>patch_hash</code> is there when the tree was dirty: the hash of the uncommitted changes of tracked files and of the untracked or ignored files the producer uses</td>
+</tr>
+<tr>
+<td><code>stdout_file</code>, <code>stderr_file</code>, <code>stdout_hash</code>, <code>stderr_hash</code></td>
+<td>The log files and the hashes of the exact bytes the command wrote</td>
+</tr>
+</tbody>
+</table>
+<p>The record is replaced atomically (a temporary file in the same folder, then a rename), so a
+reader sees the old file or the new one. Keys Acadus does not know are kept when it rewrites a
+record.</p>
+<p>Records written by earlier versions have no <code>schema_version</code> and read as version 1: the state
+comes from <code>cancelled</code>, <code>timed_out</code>, and <code>exit_code</code>, the runner is <code>built-in</code>, and the
+fingerprint version is <code>1</code>. They are never rewritten.</p>
+    
+  </article>
+  <nav class="pager"><a href="experiments.html"><span>previous</span>Experiments</a><a href="manuscript.html" style="text-align:right"><span>next</span>Manuscript</a></nav>
+</main>
+</div>
+</body>
+</html>

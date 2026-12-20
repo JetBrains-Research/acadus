@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The manuscript#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html" aria-current="page"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Manuscript</b><span>docs/manuscript.md</span></div>
+    <h1 id="the-manuscript">The manuscript<a class="anchor" href="#the-manuscript" title="Permanent link">#</a></h1>
+<p>Acadus works with LaTeX manuscripts. Values reach the document through a
+generated file and a macro, figures through a comment or an
+<code>\includegraphics</code> option, so propagation never edits the <code>.tex</code> files you
+write. This page covers bindings, the companion package, how the root
+document is found, and the PDF preview.</p>
+<h2 id="values">Values<a class="anchor" href="#values" title="Permanent link">#</a></h2>
+<p>Load the companion package in the preamble:</p>
+<pre><code class="language-latex">\usepackage{acadus}
+</code></pre>
+<p>and reference a value by its artifact id:</p>
+<pre><code class="language-latex">The model achieved an accuracy of \acadusvalue{accuracy}.
+</code></pre>
+<p>Propagation writes every bound value into the generated values file,
+<code>acadus-values.tex</code> by default, as a <code>\csname</code> definition:</p>
+<pre><code class="language-latex">\expandafter\def\csname acadus@accuracy\endcsname{92.34\%}
+\expandafter\def\csname acadus@f1_score\endcsname{0.891}
+</code></pre>
+<p><code>acadus.sty</code> loads <code>acadus-values.tex</code> when it exists, from the document's
+folder or one level up (which covers the <code>paper/</code> layout the templates use),
+and defines <code>\acadusvalue{id}</code>. Before the file exists, the macro prints
+<code>[acadus:id]</code>, so the document still compiles. The path is the <strong>Generated
+values file path</strong> setting; with any other name or place, add
+<code>\input{&lt;path&gt;}</code> to the preamble yourself.</p>
+<h3 id="values-from-experiments">Values from experiments<a class="anchor" href="#values-from-experiments" title="Permanent link">#</a></h3>
+<p>A number from an <a href="experiments.html">experiment</a> is promoted from the Experiments tab: the plugin declares a value
+artifact that reads <code>.acadus/experiments/&lt;id&gt;/aggregate.json</code> (selector <code>$.by_id.&lt;configuration&gt;.&lt;metric&gt;.&lt;statistic&gt;</code>)
+or a pinned run, and inserts <code>\acadusvalue{id}</code> at the caret. When more runs of that configuration finish later, the
+macro gets a warning with the fix <strong>Update to the latest result</strong>; see <a href="experiments.html#the-superseded-warning">the superseded warning</a>.</p>
+<h2 id="figures">Figures<a class="anchor" href="#figures" title="Permanent link">#</a></h2>
+<p><strong>Acadus: Bind as Figure</strong>, in the editor's context menu on an
+<code>\includegraphics</code>, adds a binding comment above it:</p>
+<pre><code class="language-latex">% acadus:figure id=fig_loss
+\includegraphics{figures/loss.pdf}
+</code></pre>
+<p>or bind it with an option, which <code>acadus.sty</code> defines:</p>
+<pre><code class="language-latex">\includegraphics[width=\linewidth,acadus=fig_loss]{figures/loss.pdf}
+</code></pre>
+<p>Regeneration replaces the figure file on disk. Vector figures (PDF, PGF, EPS)
+work like any other. Agents bind figures with <code>acadus_bind_figure</code> and values
+by writing the macro.</p>
+<h2 id="ai-rewrites-and-latex">AI rewrites and LaTeX<a class="anchor" href="#ai-rewrites-and-latex" title="Permanent link">#</a></h2>
+<p>When a rewrite is proposed, math, commands, citations, and references are
+protected: the model only changes prose. See <a href="ai-rewrites.html">AI rewrites</a>.</p>
+<h2 id="root-documents">Root documents<a class="anchor" href="#root-documents" title="Permanent link">#</a></h2>
+<p>The PDF a <code>.tex</code> file belongs to is found in this order:</p>
+<ol>
+<li>the file's own <code>% !TEX root = ../main.tex</code> comment;</li>
+<li>the <strong>Root document</strong> setting, when that file exists;</li>
+<li>the root whose <code>\include{}</code> and <code>\input{}</code> closure contains the file;</li>
+<li>the file itself, if it has a <code>\documentclass</code>.</li>
+</ol>
+<p>The manuscript's own root document, which Acadus compiles and uses to find
+the <code>.bib</code> file, is found project-wide: the
+<strong>Root document</strong> setting when that file exists, then the first
+<code>% !TEX root</code> comment in the project, then the first <code>.tex</code> file with a
+<code>\documentclass</code>.</p>
+<h2 id="the-pdf-preview">The PDF preview<a class="anchor" href="#the-pdf-preview" title="Permanent link">#</a></h2>
+<p>Opening a <code>.tex</code> file shows a split editor: the source on the left, the PDF
+on the right. The toolbar switches between editor only, split, and preview
+only. When a project opens without a PDF, Acadus compiles one; until then the
+preview reads "No PDF yet. Compile to preview." A bar at the top says when the
+PDF is out of date with the propagated values, with a <strong>Compile</strong> button.</p>
+<table>
+<thead>
+<tr>
+<th>PDF sync</th>
+<th>After a propagation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OFF</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>NOTIFY (default)</td>
+<td>A notification with <strong>Compile now</strong></td>
+</tr>
+<tr>
+<td>AUTO</td>
+<td>Compiles automatically</td>
+</tr>
+</tbody>
+</table>
+<p>Set it in <strong>Settings &gt; Tools &gt; Acadus &gt; LaTeX</strong>. Agents compile with
+<code>acadus_compile_manuscript</code>, which returns errors and warnings with file and
+line.</p>
+<h2 id="synctex">SyncTeX<a class="anchor" href="#synctex" title="Permanent link">#</a></h2>
+<p>Moving the caret in a <code>.tex</code> file scrolls the PDF to the matching place and
+marks it with a yellow band; while you scroll the source, the PDF follows the
+line at the middle of the view. Double-click in the PDF to jump to the source
+line, opening a chapter file if that is where it is. Both need <code>synctex</code> on
+PATH, which TeX Live and MiKTeX include; Acadus compiles with <code>-synctex=1</code>.</p>
+<h2 id="editing-shortcuts">Editing shortcuts<a class="anchor" href="#editing-shortcuts" title="Permanent link">#</a></h2>
+<p>In <code>.tex</code> files, and in the editor's context menu:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Shortcut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Toggle Bold (<code>\textbf</code>)</td>
+<td>Ctrl/Cmd+Shift+B</td>
+</tr>
+<tr>
+<td>Toggle Italic (<code>\textit</code>)</td>
+<td>Ctrl/Cmd+I</td>
+</tr>
+<tr>
+<td>Toggle Underline (<code>\underline</code>)</td>
+<td>Ctrl/Cmd+U</td>
+</tr>
+<tr>
+<td>Toggle Link (<code>\href</code>)</td>
+<td>Ctrl/Cmd+Alt+Shift+R</td>
+</tr>
+</tbody>
+</table>
+<h2 id="texify">TeXiFy<a class="anchor" href="#texify" title="Permanent link">#</a></h2>
+<p>With <a href="https://plugins.jetbrains.com/plugin/9473-texify-idea">TeXiFy IDEA</a>
+installed, <code>.tex</code> files also get gutter markers on bindings, hover
+documentation and inlay hints with each bound value, a staleness inspection,
+and the <strong>Regenerate and Propagate</strong> intention on Alt+Enter.</p>
+    
+  </article>
+  <nav class="pager"><a href="manifest.html"><span>previous</span>Manifest</a><a href="templates.html" style="text-align:right"><span>next</span>Templates</a></nav>
+</main>
+</div>
+</body>
+</html>

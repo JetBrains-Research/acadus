@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>References#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html" aria-current="page"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>References</b><span>docs/references.md</span></div>
+    <h1 id="references">References<a class="anchor" href="#references" title="Permanent link">#</a></h1>
+<p>Zotero stays the library; Acadus reads it through the desktop client's local
+API, adds the references you pick to the manuscript's <code>.bib</code> file, and notices
+when those entries change outside Acadus. For a knowledge graph of what the papers say, see
+<a href="knowledge-base.html">Knowledge base</a>.</p>
+<h2 id="connecting-zotero">Connecting Zotero<a class="anchor" href="#connecting-zotero" title="Permanent link">#</a></h2>
+<ol>
+<li>In Zotero, <strong>Settings &gt; Advanced</strong>, enable <strong>Allow other applications on
+   this computer to communicate with Zotero</strong>, and keep Zotero running.</li>
+<li>In PyCharm, <strong>Settings &gt; Tools &gt; Acadus &gt; Zotero Library</strong>.</li>
+<li>Leave <strong>Local API base URL</strong> at <code>http://127.0.0.1:23119</code> unless Zotero
+   listens elsewhere, and <strong>.bib file path</strong> at <code>references.bib</code> unless the
+   bibliography has another name.</li>
+<li>Click <strong>Test connection</strong>.</li>
+</ol>
+<p>No account or API key is involved, and nothing is stored but these two
+settings, per project in <code>.idea/acadus.xml</code>.</p>
+<p>The <code>.bib</code> path is relative to the LaTeX root document's folder, since that
+is where a relative <code>\bibliography{references}</code> or
+<code>\addbibresource{references.bib}</code> looks and where <code>latexmk</code> runs. Before a
+root document exists, it falls back to the <strong>Manuscript root</strong> setting, then
+the project root. With the templates' <code>paper/</code> layout, the file lands in
+<code>paper/</code> next to <code>main.tex</code>.</p>
+<p>Your personal library and every group library you belong to are found
+automatically and shown side by side, as in Zotero's own sidebar. A group
+that does not show up (an older Zotero, or a group not synced locally yet)
+can be added by its numeric id, from its URL
+(<code>zotero.org/groups/&lt;id&gt;/&lt;name&gt;</code>), under <strong>Additional group ids</strong>.</p>
+<h2 id="the-zotero-tab">The Zotero tab<a class="anchor" href="#the-zotero-tab" title="Permanent link">#</a></h2>
+<p><img alt="The Zotero tab on a collection" src="images/zotero.png" /></p>
+<p>The tool window's <strong>Zotero</strong> tab shows every library's collection tree on the
+left, fetched live from Zotero, and the items of the selected collection on
+the right. Typing in the search field and pressing Enter searches the library
+picked next to it by title, author, and year; clearing the field goes back to
+the collection. The references already in the <code>.bib</code> file are listed below.
+<strong>Tools &gt; Acadus &gt; Zotero Library…</strong> opens the same view as a dialog.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Items</td>
+<td>Each item's title, then its authors, year, and DOI; a check marks the ones already in the <code>.bib</code> file. Select one or several and click <strong>Add to Bibliography</strong>, which appends Zotero's own BibTeX export of each. Double-click shows an item in the Zotero app; right-click also opens its DOI</td>
+</tr>
+<tr>
+<td>Header buttons</td>
+<td><strong>Add to Bibliography</strong>, <strong>Add All in Collection</strong> (after a confirmation; items already there or whose cite key collides with an untracked entry are reported, and the file is written once), <strong>Open in Zotero</strong>, <strong>Refresh</strong>, and <strong>Help</strong></td>
+</tr>
+<tr>
+<td>In references.bib</td>
+<td>Every reference Acadus added, with its cite key and title; a warning marks one that changed outside Acadus. <strong>Remove</strong> deletes an entry, but only if it has not changed since Acadus wrote it; <strong>Resolve</strong> appears when there is something to review</td>
+</tr>
+</tbody>
+</table>
+<p>Tracked references are recorded in <code>.acadus/zotero-references.json</code>. When
+Zotero is not running, or its local API is off, the item list says so, with
+<strong>Retry</strong> and a link to the connection settings.</p>
+<p>Browsing is capped at 500 collections and 500 items per collection per
+library, and the item list says when a collection was cut short. Acadus never
+touches a <code>.bib</code> entry it did not add, so hand-written entries and ones from
+other tools are left alone.</p>
+<p>If nothing in the manuscript references the <code>.bib</code> file (no
+<code>\bibliography{}</code> or <code>\addbibresource{}</code> in the root document or the files it
+includes), Acadus says so in the status line after adding a reference. Every
+bundled template already has the command.</p>
+<h2 id="conflicts-in-the-bib-file">Conflicts in the <code>.bib</code> file<a class="anchor" href="#conflicts-in-the-bib-file" title="Permanent link">#</a></h2>
+<p>Acadus records the exact text of each entry it writes. When the file changes
+outside Acadus (a hand edit, an Overleaf pull, a teammate's commit), the next
+refresh, or <strong>Resolve Conflicts…</strong>, flags each tracked entry that was
+<strong>modified externally</strong> or <strong>deleted externally</strong>.</p>
+<p><strong>Resolve Conflicts…</strong> opens the same hunk-level review as Overleaf pulls: the
+current text is editable, the text Acadus expects is the reference, and you
+keep the local edit, take Acadus's version, or merge by hand. For a deleted
+entry, checking it restores it; leaving it unchecked stops tracking it.
+Nothing is written until <strong>Apply Selected Changes</strong>.</p>
+<h2 id="not-there-yet">Not there yet<a class="anchor" href="#not-there-yet" title="Permanent link">#</a></h2>
+<p>Cite-key completion inside <code>\cite{}</code>, duplicate detection, deep links to PDF
+pages and notes, importing annotations as evidence, and the Zotero Web API
+(for libraries not open locally) are not implemented. Group libraries are
+read-only.</p>
+<h2 id="for-agents">For agents<a class="anchor" href="#for-agents" title="Permanent link">#</a></h2>
+<p><code>acadus_zotero_list_libraries</code>, <code>acadus_zotero_search</code>,
+<code>acadus_zotero_list_collections</code>, and <code>acadus_zotero_collection_items</code> browse
+Zotero; <code>acadus_bib_add_references</code>, <code>acadus_bib_remove_reference</code>,
+<code>acadus_bib_status</code>, and <code>acadus_bib_resolve_conflicts</code> manage the <code>.bib</code>
+file. See <a href="agents.html">Agents</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="overleaf.html"><span>previous</span>Overleaf</a><a href="knowledge-base.html" style="text-align:right"><span>next</span>Knowledge base</a></nav>
+</main>
+</div>
+</body>
+</html>

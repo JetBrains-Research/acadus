@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="home">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html" aria-current="page"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Overview</b><span>README.md</span></div>
+    <h1 id="acadus">Acadus<a class="anchor" href="#acadus" title="Permanent link">#</a></h1>
+<p>Acadus is a PyCharm plugin that keeps a research manuscript in step with the
+code that produced its results. It knows which script produced each figure
+and number in the paper, notices when that script or its inputs change,
+reruns it, writes the new value into the manuscript, and proposes a rewrite
+of the sentence around it for you to approve. Every element can be traced
+back to the code, data, and commit that produced it.</p>
+<p>It works on LaTeX manuscripts and Python producers, inside the IDE, and every
+action is also available to AI agents through the IDE's MCP server.</p>
+<div class="screens"><figure class="wide"><img src="images/overview.png" alt="The Overview view"><figcaption><b>Overview</b>the project's status and every area of Acadus, next to the manuscript and its PDF</figcaption></figure><figure class=""><img src="images/issues.png" alt="The Issues view"><figcaption><b>Issues</b>what a change to the training script made stale, and why</figcaption></figure><figure class=""><img src="images/provenance.png" alt="The Provenance view"><figcaption><b>Provenance</b>each producer's artifacts, with staleness inline</figcaption></figure><figure class=""><img src="images/zotero.png" alt="The Zotero view"><figcaption><b>Zotero</b>a Zotero collection next to the references already in the .bib file</figcaption></figure><figure class=""><img src="images/knowledge-base.png" alt="The Knowledge base view"><figcaption><b>Knowledge base</b>the papers behind the project as an acadus-kb graph, in an editor tab</figcaption></figure><figure class=""><img src="images/knowledge-base-paper.png" alt="The Paper view"><figcaption><b>Paper</b>a paper's card, claims, and concepts, each with its quote</figcaption></figure></div>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" title="Permanent link">#</a></h2>
+<pre><code>scripts/, data/ ─▶ producer ─▶ artifacts ─────────▶ bindings in the manuscript
+                      │         figures, values       \acadusvalue{acc}
+                      ▼                               % acadus:figure id=fig_loss
+                 fingerprint: inputs, outputs, commit
+
+an input changes ─▶ stale ─▶ regenerate ─▶ propagate ─▶ rewrite to review ─▶ PDF
+</code></pre>
+<ul>
+<li><strong>Provenance.</strong> Producers, artifacts, and bindings form a graph you can
+  navigate in the Acadus tool window, with gutter markers in the manuscript.</li>
+<li><strong>Staleness.</strong> An edited script or data file marks the artifacts that
+  depend on it stale, with the reason.</li>
+<li><strong>Regeneration and propagation.</strong> One action reruns the producer, updates
+  the figure on disk, writes the new value into the generated values file,
+  and records the commit. Your own <code>.tex</code> files are never modified. Producers
+  run through <a href="https://github.com/JetBrains-Research/acadus-exp">acadus-exp</a>,
+  here or on a remote target, or through the built-in local runner; see
+  <a href="running.html">Running producers</a>.</li>
+<li><strong>Experiments.</strong> Sweeps of one producer over parameters and seeds run, are compared in a tab, and
+  become manuscript values or one result in the knowledge base; see <a href="experiments.html">Experiments</a>.</li>
+<li><strong>Ideas to code.</strong> With an <a href="https://github.com/JetBrains-Research/acadus-kb">acadus-kb</a> knowledge base, an idea
+  becomes a plan, an agent implements it on its own branch in a worktree, and the idea's trajectory joins the
+  literature, plans, experiments, and runs on one timeline; see <a href="implementation.html">Implementation</a> and
+  <a href="ideation.html">Ideas and results</a>. Every model or agent call runs as a job on a chosen engine (Claude Code,
+  Codex, or an OpenAI-compatible endpoint).</li>
+<li><strong>Reviewable rewrites.</strong> When a number changes, an AI backend (the Claude
+  Code CLI by default) proposes a new wording for the sentence, shown as a
+  diff to approve or reject. The number itself is always updated exactly.</li>
+<li><strong>Around the manuscript.</strong> Venue templates (ACM, IEEE, NeurIPS, ICML,
+  ICLR, AAAI) with migration between them, Overleaf sync, Zotero references,
+  a PDF preview with SyncTeX, and an optional
+  <a href="knowledge-base.html">knowledge base</a> of the papers behind the project.</li>
+</ul>
+<p><a href="concepts.html">Concepts</a> covers the model in full.</p>
+<h2 id="install">Install<a class="anchor" href="#install" title="Permanent link">#</a></h2>
+<p>Acadus needs PyCharm Professional 2025.3 to 2026.2. It is an internal
+JetBrains Research tool, so it is distributed through GitHub releases:</p>
+<ol>
+<li>Download <code>Acadus-&lt;version&gt;.zip</code> from the
+   <a href="https://github.com/JetBrains-Research/acadus/releases/latest">latest release</a>
+   (currently <a href="https://github.com/JetBrains-Research/acadus/releases/tag/0.2.0">0.2.0</a>).</li>
+<li>In PyCharm: <strong>Settings &gt; Plugins</strong>, the gear icon, <strong>Install Plugin from
+   Disk…</strong>, then restart.</li>
+</ol>
+<p>For running producers on other machines and for experiments, install
+<a href="https://github.com/JetBrains-Research/acadus-exp">acadus-exp</a>; the plugin
+offers to install it when it is missing. The Claude Code CLI (<code>claude</code>,
+logged in) powers prose rewrites, citation
+checks, and template migration; a TeX distribution with <code>latexmk</code> compiles
+the PDF. <a href="getting-started.html">Getting started</a> lists everything.</p>
+<h2 id="quick-start">Quick start<a class="anchor" href="#quick-start" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Tools &gt; Acadus &gt; Initialize Research Project…</strong> scaffolds <code>.acadus/</code>, the
+   folders, and a manuscript from a plain or venue template.</li>
+<li>Right-click a Python script, <strong>Acadus &gt; Register as Producer</strong>, and pick
+   the outputs it writes.</li>
+<li>Bind them in the manuscript:</li>
+</ol>
+<p>```latex
+   % acadus:figure id=fig_loss
+   \includegraphics{figures/loss.pdf}</p>
+<p>The model reached an accuracy of \acadusvalue{acc} on the held-out set.
+   ```</p>
+<ol>
+<li>Change the script, then <strong>Regenerate All Stale Artifacts</strong> (the play button
+   in the Acadus tool window's header), approve the rewrite, and compile.</li>
+</ol>
+<p><a href="getting-started.html">Getting started</a> walks through it step by step.</p>
+<h2 id="use-it-from-an-agent">Use it from an agent<a class="anchor" href="#use-it-from-an-agent" title="Permanent link">#</a></h2>
+<p>With the IDE's bundled MCP Server plugin enabled, Acadus adds its actions to
+the IDE's MCP server as <code>acadus_*</code> tools, so an agent such as Claude Code can
+inspect provenance, regenerate, review rewrites, compile, sync with
+Overleaf, manage references, and change settings. Initializing a project also
+gives agents an <code>acadus</code> skill and a <code>CLAUDE.md</code> section. See
+<a href="agents.html">Agents</a>.</p>
+<h2 id="the-acadus-ecosystem">The Acadus ecosystem<a class="anchor" href="#the-acadus-ecosystem" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>What it does</th>
+<th>Documentation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Acadus</strong> (this plugin)</td>
+<td>Code-to-paper provenance inside PyCharm</td>
+<td><a href="https://crispy-umbrella-o85wk21.pages.github.io/">Acadus docs</a></td>
+</tr>
+<tr>
+<td><strong><a href="https://github.com/JetBrains-Research/acadus-exp">acadus-exp</a></strong></td>
+<td>Runs and experiments: producers and sweeps on this machine, over SSH, or on Slurm, with a checkable run record</td>
+<td><a href="https://friendly-adventure-nkvjo1w.pages.github.io/">acadus-exp docs</a></td>
+</tr>
+<tr>
+<td><strong><a href="https://github.com/JetBrains-Research/acadus-kb">acadus-kb</a></strong></td>
+<td>A knowledge graph of the papers you read: concepts, claims, open challenges, each backed by a quote. CLI, web UI, MCP server</td>
+<td><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a></td>
+</tr>
+</tbody>
+</table>
+<p>The plugin opens a project's acadus-kb knowledge base in an editor tab and
+connects the project's agents to it. With acadus-kb 2.0.0 or later it can also sign in
+to an org server, subscribe the project's personal knowledge base to shared
+ones, and open a hosted knowledge base in the tab; see
+<a href="knowledge-base.html">Knowledge base</a>.</p>
+<h2 id="documentation">Documentation<a class="anchor" href="#documentation" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="getting-started.html">Getting started</a></td>
+<td>Requirements, installing, a first project from scratch to a compiled PDF</td>
+</tr>
+<tr>
+<td><a href="concepts.html">Concepts</a></td>
+<td>Producers, artifacts, bindings, fingerprints, staleness, and the tool window</td>
+</tr>
+<tr>
+<td><a href="artifacts.html">Artifacts</a></td>
+<td>Declaring producers and artifacts, selectors, the acadus-exp helper, external runs</td>
+</tr>
+<tr>
+<td><a href="running.html">Running producers</a></td>
+<td>The acadus-exp and built-in runners, targets and remote runs, runs that outlive the IDE, the Runs tab</td>
+</tr>
+<tr>
+<td><a href="experiments.html">Experiments</a></td>
+<td>The Experiments tab: sweeps over parameters and seeds, comparing configurations, promoting a number into the manuscript, the superseded warning, recording a result</td>
+</tr>
+<tr>
+<td><a href="manifest.html">Manifest</a></td>
+<td>Every field of <code>.acadus/manifest.yaml</code></td>
+</tr>
+<tr>
+<td><a href="manuscript.html">Manuscript</a></td>
+<td>Bindings, <code>acadus.sty</code>, root documents, the PDF preview, SyncTeX</td>
+</tr>
+<tr>
+<td><a href="templates.html">Templates</a></td>
+<td>The bundled venue templates and migrating between them</td>
+</tr>
+<tr>
+<td><a href="overleaf.html">Overleaf</a></td>
+<td>Git-based sync with an Overleaf project, and conflict review</td>
+</tr>
+<tr>
+<td><a href="references.html">References</a></td>
+<td>Zotero libraries, and the tracked <code>.bib</code> file</td>
+</tr>
+<tr>
+<td><a href="knowledge-base.html">Knowledge base</a></td>
+<td>A project's acadus-kb knowledge base, shared knowledge bases on an org server, in the IDE and for agents</td>
+</tr>
+<tr>
+<td><a href="ideation.html">Ideas and results</a></td>
+<td>Linking a run to an idea version in acadus-kb: <code>tests</code> in the manifest, run exports, recording a result</td>
+</tr>
+<tr>
+<td><a href="implementation.html">Implementation</a></td>
+<td>From an idea to a plan, an agent on its own branch and worktree, the definition of done, feedback to the idea, and review</td>
+</tr>
+<tr>
+<td><a href="ai-rewrites.html">AI rewrites</a></td>
+<td>Rewrite backends and the HOCON configuration layers</td>
+</tr>
+<tr>
+<td><a href="agents.html">Agents</a></td>
+<td>The <code>acadus_*</code> MCP tools, reviews as call pairs, and safety</td>
+</tr>
+<tr>
+<td><a href="settings.html">Settings</a></td>
+<td>Every setting, IDE-wide and per project</td>
+</tr>
+<tr>
+<td><a href="troubleshooting.html">Troubleshooting</a></td>
+<td>Diagnosing staleness, logs, common problems, known limitations</td>
+</tr>
+</tbody>
+</table>
+<p>In the IDE, <strong>Help &gt; Acadus Documentation</strong> opens them, and the help button in
+the Acadus tool window, or F1, opens the page for what you are looking at. The
+same pages are published as <a href="https://crispy-umbrella-o85wk21.pages.github.io/">a site</a> from the <code>gh-pages</code>
+branch, readable by members of the JetBrains-Research organization; see
+<a href="#development">Development</a>.</p>
+<h2 id="development">Development<a class="anchor" href="#development" title="Permanent link">#</a></h2>
+<pre><code class="language-sh">./gradlew runIde                # PyCharm with the plugin, in a sandbox
+./gradlew check                 # all tests and checks
+./gradlew buildPlugin           # the distributable ZIP in build/distributions/
+./gradlew verifyPlugin          # compatibility across the supported IDE builds
+./gradlew agentIntegrationTest  # opt-in: a real Claude Code agent end to end
+python3 site/build.py           # the documentation site, into build/site/
+</code></pre>
+<p><code>site/build.py</code> needs the <code>markdown</code> package. <code>.github/workflows/docs.yml</code>
+rebuilds the site on every push to <code>main</code> that touches <code>docs/</code>, <code>site/</code>, or
+this README, and publishes it to the <code>gh-pages</code> branch. <code>CLAUDE.md</code> describes
+the code's layers and conventions.</p>
+<h2 id="license">License<a class="anchor" href="#license" title="Permanent link">#</a></h2>
+<p>Apache 2.0; see <a href="https://github.com/JetBrains-Research/acadus/tree/main/LICENSE">LICENSE</a>. The bundled fonts (Archivo, JetBrains
+Mono, Source Serif 4) are under the SIL Open Font License; see
+<code>site/fonts/OFL.txt</code>.</p>
+    
+  </article>
+  <nav class="pager"><span></span><a href="getting-started.html" style="text-align:right"><span>next</span>Getting started</a></nav>
+</main>
+</div>
+</body>
+</html>

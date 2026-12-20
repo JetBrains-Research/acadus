@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html" aria-current="page"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Agents</b><span>docs/agents.md</span></div>
+    <h1 id="agents">Agents<a class="anchor" href="#agents" title="Permanent link">#</a></h1>
+<p>Acadus adds its actions to the MCP server built into the IDE, so an AI agent connected to the
+IDE (Claude Code, for example) can do everything you do from the Acadus menus, tool window and
+settings: inspect provenance, declare artifacts, regenerate stale results, review prose rewrites,
+compile the manuscript, sync with Overleaf, manage references, and change settings.</p>
+<p>There is no separate server to run. The tools appear next to the IDE's own MCP tools, all
+prefixed <code>acadus_</code>, and act on the project open in the IDE.</p>
+<p>Initializing a project also gives agents the conventions: an <code>acadus</code> skill in
+<code>.claude/skills/acadus/</code> and a section in <code>CLAUDE.md</code>, plus a style skill per venue
+template (<a href="templates.html">Templates</a>) and, with a knowledge base, the <code>acadus-kb</code> skill.</p>
+<h2 id="connecting-an-agent">Connecting an agent<a class="anchor" href="#connecting-an-agent" title="Permanent link">#</a></h2>
+<ol>
+<li>Make sure the bundled <strong>MCP Server</strong> plugin is enabled (Settings &gt; Plugins). Acadus registers
+   its tools only when it is.</li>
+<li>Enable the server in <strong>Settings &gt; Tools &gt; MCP Server</strong>. The same page can write the client
+   configuration for Claude Code and other agents.</li>
+<li>In the agent, list its MCP tools: the <code>acadus_*</code> tools should be among them. In Claude Code,
+   <code>/mcp</code> shows the connected servers.</li>
+</ol>
+<p>Long operations (running producers, compiling, template migration) wait until
+they finish, which can take minutes. If your client gives up on long tool calls, raise its tool
+timeout (Claude Code reads the <code>MCP_TOOL_TIMEOUT</code> environment variable, in milliseconds).</p>
+<h2 id="what-the-agent-can-do">What the agent can do<a class="anchor" href="#what-the-agent-can-do" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td><code>acadus_status</code>, <code>acadus_list_artifacts</code>, <code>acadus_list_producers</code>, <code>acadus_explain_freshness</code>, <code>acadus_list_bindings</code>, <code>acadus_verify_values</code>, <code>acadus_list_runs</code>, <code>acadus_read_run_log</code></td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td><code>acadus_detect_artifacts</code>, <code>acadus_declare_artifact</code>, <code>acadus_register_producer</code></td>
+</tr>
+<tr>
+<td>Regeneration</td>
+<td><code>acadus_regenerate</code>, <code>acadus_regenerate_all_stale</code>, <code>acadus_propagate_from_outputs</code>, <code>acadus_list_pending_rewrites</code>, <code>acadus_apply_rewrite</code>, <code>acadus_discard_rewrite</code></td>
+</tr>
+<tr>
+<td>Runner and targets</td>
+<td><code>acadus_targets</code>, <code>acadus_check_target</code></td>
+</tr>
+<tr>
+<td>Manuscript</td>
+<td><code>acadus_compile_manuscript</code>, <code>acadus_bind_figure</code></td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><code>acadus_get_settings</code>, <code>acadus_update_setting</code>, <code>acadus_set_secret</code>, <code>acadus_check_environment</code></td>
+</tr>
+<tr>
+<td>Agent jobs</td>
+<td><code>acadus_agent_jobs</code>, <code>acadus_agent_engines</code></td>
+</tr>
+<tr>
+<td>Overleaf</td>
+<td><code>acadus_overleaf_connect</code>, <code>acadus_overleaf_pull</code>, <code>acadus_overleaf_push</code>, <code>acadus_overleaf_show_conflict</code>, <code>acadus_overleaf_resolve_conflicts</code></td>
+</tr>
+<tr>
+<td>References</td>
+<td><code>acadus_zotero_list_libraries</code>, <code>acadus_zotero_search</code>, <code>acadus_zotero_list_collections</code>, <code>acadus_zotero_collection_items</code>, <code>acadus_bib_add_references</code>, <code>acadus_bib_remove_reference</code>, <code>acadus_bib_status</code>, <code>acadus_bib_resolve_conflicts</code></td>
+</tr>
+<tr>
+<td>Knowledge base</td>
+<td><code>acadus_kb_status</code>, <code>acadus_kb_create</code>, <code>acadus_kb_link</code>, <code>acadus_kb_connect_agents</code>, <code>acadus_kb_open</code>, <code>acadus_kb_plan_sync</code>, <code>acadus_kb_sync</code>, <code>acadus_kb_plan_add</code>, <code>acadus_kb_add</code>, <code>acadus_kb_pull</code>, <code>acadus_kb_contribute</code></td>
+</tr>
+<tr>
+<td>Ideas and results</td>
+<td><code>acadus_export_run</code>, <code>acadus_record_result</code></td>
+</tr>
+<tr>
+<td>Project setup</td>
+<td><code>acadus_list_templates</code>, <code>acadus_initialize_project</code>, <code>acadus_prepare_template_migration</code>, <code>acadus_apply_template_migration</code>, <code>acadus_discard_template_migration</code>, <code>acadus_list_skills</code>, <code>acadus_install_skill</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>acadus_status</code> is the entry point: it reports whether the project is initialized, what is
+stale, what is broken, and suggests the next tool to call.</p>
+<h2 id="agent-jobs-and-engines">Agent jobs and engines<a class="anchor" href="#agent-jobs-and-engines" title="Permanent link">#</a></h2>
+<p>Every model or agent call Acadus makes is a job with a role (see <a href="settings.html#agents">Settings</a>). Two read-only
+tools show what ran and what could run:</p>
+<ul>
+<li><code>acadus_agent_jobs</code> lists the records in <code>.acadus/agent-jobs/</code>, newest first, with the role, engine, model,
+  status (<code>succeeded</code>, <code>failed</code>, <code>timed_out</code>, <code>cancelled</code> or <code>invalid_output</code>), start and end times, duration,
+  permission profile, token use and cost when the engine reported them, the changed files when known, and the
+  error. It takes <code>role</code>, <code>status</code> and <code>limit</code> (1 to 200, default 20). The count of records that matched is
+  <code>matching</code>, before the limit, and <code>unreadable</code> counts files that were not valid records.</li>
+<li><code>acadus_agent_engines</code> lists the installed engines (<code>claude-cli</code>, <code>codex-cli</code>, <code>openai-compatible</code>) with what each
+  can do, the default engine, and the engine and model each role runs on now. With <code>check</code> set it also runs each
+  engine's own check and reports whether it is usable; <code>engine</code> limits the list and the check to one engine. The
+  <code>claude-cli</code> check makes a real headless call, so leave <code>check</code> off when you only need the list.</li>
+</ul>
+<p>Neither tool changes a setting or an engine. Use <code>acadus_update_setting</code> for that, which asks the user first when the
+setting chooses a program to run.</p>
+<h2 id="the-literature-knowledge-base">The literature knowledge base<a class="anchor" href="#the-literature-knowledge-base" title="Permanent link">#</a></h2>
+<p>A project's <a href="knowledge-base.html">knowledge base</a> has its own MCP server, <code>acadus-kb</code>, which
+<code>acadus_kb_connect_agents</code> registers with Claude Code for that project only. Its tools (<code>search</code>,
+<code>get</code>, <code>neighbors</code>, <code>challenges</code>, <code>contradictions</code>, <code>timeline</code>, <code>queue</code>, <code>sql</code>, <code>mark</code>, <code>propose</code>)
+answer questions about the papers; the <code>acadus_kb_*</code> tools here do what needs the IDE: setting the
+knowledge base up, showing a paper or the Review page to you in its editor tab, syncing or
+adding papers, and working with shared knowledge bases. Syncing and adding spend money on model
+calls, so they ask you first unless MCP brave mode is on, run under the budget from the settings,
+and an agent can lower that budget for a run but never raise it. Call <code>acadus_kb_plan_sync</code> or
+<code>acadus_kb_plan_add</code> first for the estimate.</p>
+<p>When the project's personal knowledge base subscribes to shared ones on an org server
+(<a href="knowledge-base.html#subscribing-to-shared-knowledge-bases">Knowledge base</a>):</p>
+<ul>
+<li><code>acadus_kb_status</code> reports the <code>connection</code> (<code>folder</code>, <code>command</code>, or <code>server</code>), the <code>upstreams</code>
+  with their last pull and whether each is stale, and the <code>server</code> (its address, whether a token
+  is stored, whether the server refused it, the account). It never includes the token.</li>
+<li><code>acadus_kb_pull</code> runs <code>acadus-kb pull</code> for one subscription or all of them. It costs nothing, asks
+  you first (it reaches the network), and passes the stored token to that one process through its
+  environment. A subscription the server refused comes back as <code>stale</code> and stays readable.</li>
+<li><code>acadus_kb_contribute</code> runs <code>acadus-kb contribute paper|concept &lt;id&gt; --to &lt;subscription&gt;</code>, which
+  files the record for review by the shared knowledge base's maintainers. It asks you first. When
+  the installed acadus-kb has no <code>contribute</code> command, the result has <code>supported: false</code> and says
+  so, and nothing is sent. Personal reading state and notes are left out unless <code>teamNotes</code> is set
+  for a paper.</li>
+<li><code>acadus_kb_open</code> takes a <code>subscription</code> name to show a subscribed knowledge base's hosted page
+  in its own tab.</li>
+</ul>
+<p>Agents never see the access token, and the tools cannot set the connection or the server: those
+are yours, in Settings.</p>
+<p>The IDE's MCP server serves every open project, and each call acts on one of them: the server
+takes it from the client's project path, and asks when several projects are open and the client
+named none. So <code>acadus_kb_*</code> calls always reach the knowledge base of the project they name.</p>
+<h2 id="ideas-and-results">Ideas and results<a class="anchor" href="#ideas-and-results" title="Permanent link">#</a></h2>
+<p>When the project's knowledge base has the <code>ideation</code> extension (<a href="ideation.html">Ideas and results</a>):</p>
+<ul>
+<li><code>acadus_export_run(runId, format)</code> writes <code>.acadus/exports/&lt;run id&gt;.json</code> for a finished, failed, or
+  cancelled run, in the <code>acadus-run/2</code> format (<code>format: "acadus-run/1"</code> for an acadus-kb that does not
+  read <code>/2</code> yet), and returns its path, size, commit, artifacts, and the idea versions the
+  run record carries (the producer's <code>tests</code> as the manifest had them when the run started). <code>runId</code> comes from <code>acadus_list_runs</code>. A run from before runs kept a
+  fingerprint, one that is still running, or one with a path outside the project, is refused with the reason.</li>
+<li><code>acadus_record_result(runId, outcome, statement, tests)</code> exports the run and runs
+  <code>acadus-kb ideation result add</code> on the project's knowledge base. <code>outcome</code> is <code>supports</code>,
+  <code>contradicts</code>, <code>mixed</code>, or <code>inconclusive</code>, and <code>tests</code> is <code>&lt;idea id&gt;@&lt;version&gt;</code> or <code>acadus-kb:&lt;kb id&gt;/&lt;idea id&gt;@&lt;version&gt;</code> (leave it empty when
+  the run's record names exactly one). It asks you first, naming the idea version and saying a status proposal will follow, since it writes into the knowledge base, and
+  returns the result id and acadus-kb's answer, including the status proposal it filed. It works
+  with a knowledge base in a local folder. For a command or server connection, or an acadus-kb
+  without <code>ideation</code>, <code>supported</code> is <code>false</code> and the message says why. The agent should ask you for
+  the outcome and the statement, and never changes an idea's status: acadus-kb only proposes it.</li>
+</ul>
+<h2 id="experiments">Experiments<a class="anchor" href="#experiments" title="Permanent link">#</a></h2>
+<p>With the acadus-exp runner (<a href="experiments.html">Experiments</a>):</p>
+<ul>
+<li><code>acadus_experiments()</code> lists the experiments with their state and the counts of planned, finished, running,
+  pending, failed, cancelled, and lost runs. An invalid file is listed with <code>valid: false</code> and its problems.</li>
+<li><code>acadus_experiment_status(experimentId)</code> returns the state, whether the driver is alive, why the last invocation
+  stopped, and each planned run with its configuration, seed, run id, state, and on a Slurm target the job id and the
+  scheduler state and detail.</li>
+<li><code>acadus_experiment_compare(experimentId)</code> returns, for each configuration and metric, the mean, the standard
+  deviation (<code>null</code> for one run), the minimum, the maximum, <code>n</code>, and the run counts. <code>hasValues</code> is <code>false</code> when no
+  finished run produced a number.</li>
+<li><code>acadus_run_experiment(experimentId, target, rerun)</code> starts the experiment in a background driver and returns the
+  first state; poll <code>acadus_experiment_status</code>. It runs project code, so it asks you first and shows the plan (how
+  many runs will start).</li>
+<li><code>acadus_cancel_experiment(experimentId)</code> cancels it.</li>
+<li><code>acadus_record_experiment_result(experimentId, outcome, statement, tests)</code> records the experiment as one result
+  citing every finished run, as <code>acadus_record_result</code> does for one run: it asks you first, naming the idea version and
+  the number of runs, and needs a knowledge base in a local folder with <code>ideation</code>. For an acadus-kb that does not read
+  the bundle or <code>acadus-run/2</code>, <code>experimentIncluded</code> is <code>false</code> and <code>attempts</code> lists what was tried. The agent should
+  ask you for the outcome and the statement. Its answer, like that of <code>acadus_record_result</code>, says in <code>next</code> how to continue
+  with <code>acadus_discuss_result</code>.</li>
+<li><code>acadus_idea_trajectory(ideaId, kinds, version, limit, open)</code> returns the timeline of an idea, joining acadus-kb with the
+  project's plans, implementation records, experiments, and runs (see <a href="ideation.html#the-idea-trajectory">Ideas and results</a>).
+  It only reads.</li>
+<li><code>acadus_discuss_result(resultId, send, session)</code> starts an ideation session about a result and opens it. Starting costs
+  nothing. Sending the result as the first turn calls a model, so it asks you again, with the estimate, and only sends on a yes.</li>
+</ul>
+<h2 id="runners-and-targets">Runners and targets<a class="anchor" href="#runners-and-targets" title="Permanent link">#</a></h2>
+<p><code>acadus_regenerate</code> and <code>acadus_regenerate_all_stale</code> run producers through the runner in the project's
+settings, acadus-exp by default (see <a href="running.html">Running producers</a>), and each run in the report says which
+<code>runner</code> ran it, its <code>runId</code>, its <code>state</code>, and a <code>failureCode</code> when it did not start (<code>acadus-exp-missing</code>,
+<code>unknown-target</code>, <code>not-supported</code>, and the codes acadus-exp reports). With acadus-exp, <code>acadus_regenerate</code>
+takes an optional <code>target</code> and <code>params</code> (parameter name to value), and <code>acadus_regenerate_all_stale</code> takes a
+<code>target</code>; with the built-in runner passing either is an error and nothing runs. A producer that runs a
+command (manifest version 2) only runs with acadus-exp. A run on a remote target can take long, and the call
+waits for it. When acadus-exp is the runner and missing, the report says so; no tool switches the runner.</p>
+<p><code>acadus_targets</code> lists the targets with the host, scheduler, and environment kinds, whether each is valid,
+and the default. <code>acadus_check_target</code> runs acadus-exp's checks of one target and returns each as <code>ok</code>,
+<code>warning</code>, or <code>failed</code>; it may connect to the target's host, so the IDE asks first. <code>acadus_list_producers</code>
+shows each producer's <code>runKind</code>, default <code>target</code>, and parameter names.</p>
+<h2 id="plans-and-implementations">Plans and implementations<a class="anchor" href="#plans-and-implementations" title="Permanent link">#</a></h2>
+<p><a href="implementation.html">Implementation</a> describes the flow. The tools:</p>
+<ul>
+<li><code>acadus_plan_idea(ideaId)</code> drafts <code>.acadus/plans/&lt;plan id&gt;.md</code> for an idea with a <code>plan</code> job (it uses the plan role's model, so it costs money) and returns the plan.</li>
+<li><code>acadus_plans(status)</code> lists plans with their idea version, status, smoke configuration, and acceptance criteria.</li>
+<li><code>acadus_approve_plan(planId)</code> approves a draft. It asks you first, unless MCP brave mode is on.</li>
+<li><code>acadus_implement_plan(planId, commitPlan)</code> creates the branch <code>acadus/&lt;plan id&gt;</code> in a worktree, writes the implementation record, runs the <code>implement</code> job, checks the definition of done, and returns the record's state and checks with the agent's summary. It asks you first, unless brave mode is on. Nothing is pushed or merged.</li>
+<li><code>acadus_implementation_feedback(planId, confirm)</code> drafts proposals from the summary. Without <code>confirm: true</code> it files nothing and returns the drafts, so show them to the user. With it, the IDE asks first unless brave mode is on, and the proposals go to acadus-kb for a person to accept or drop.</li>
+<li><code>acadus_review_implementation(planId)</code> returns the branch, base and tip commits, whether it is merged, the commits, and the changed files. Read only.</li>
+<li><code>acadus_mark_plan_implemented(planId, force)</code> sets a plan to <code>implemented</code> once its branch is merged.</li>
+</ul>
+<p>An agent that runs inside the implement job gets the IDE's Acadus tools only when <strong>Settings &gt; Tools &gt; Acadus &gt; Implementation</strong> allows it. Do not call <code>acadus_implement_plan</code> from inside an implement job.</p>
+<h2 id="reviews-become-separate-calls">Reviews become separate calls<a class="anchor" href="#reviews-become-separate-calls" title="Permanent link">#</a></h2>
+<p>Wherever the IDE would open a review dialog, the tools split the step in two, so the agent (or
+you, through the agent) makes the decision explicitly:</p>
+<ul>
+<li><strong>Prose rewrites.</strong> Regenerating returns proposed rewrites with ids. Nothing is written until
+  <code>acadus_apply_rewrite</code> (optionally with the agent's own edited text) or <code>acadus_discard_rewrite</code>.
+  A rewrite whose passage changed in the meantime is skipped, with the reason.</li>
+<li><strong>Overleaf conflicts.</strong> Pull and push report conflicting files.
+  <code>acadus_overleaf_show_conflict</code> shows both sides; <code>acadus_overleaf_resolve_conflicts</code> keeps the
+  local file, takes Overleaf's, deletes it, or writes merged content. A push with unresolved
+  conflicts pushes nothing.</li>
+<li><strong>Template migration.</strong> <code>acadus_prepare_template_migration</code> reconciles a shadow copy and lists
+  each changed file with its current and proposed path, so the agent can diff them. Apply accepts
+  all content changes, or a chosen subset; discard leaves the manuscript untouched.</li>
+<li><strong>Bibliography conflicts.</strong> <code>acadus_bib_status</code> lists tracked entries edited or deleted outside
+  Acadus; <code>acadus_bib_resolve_conflicts</code> settles them.</li>
+</ul>
+<p>Pending rewrites, conflicts and migrations live in memory and are lost when the IDE restarts.
+Regenerating, pulling or preparing again recreates them.</p>
+<h2 id="safety">Safety<a class="anchor" href="#safety" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Confirmation.</strong> Tools that run code or publish outside the project ask you in the IDE first:
+  regenerating producers, pushing to Overleaf, preparing a template migration (it runs Claude
+  Code), and changing the settings that choose which program Acadus runs (the Claude CLI and Codex CLI paths). This is the MCP Server plugin's own prompt, so its <strong>brave mode</strong> setting
+  skips it, as it does for the IDE's terminal tool.</li>
+<li><strong>Secrets.</strong> <code>acadus_set_secret</code> stores the AI API key and Overleaf tokens in the IDE password
+  safe. No tool returns them; <code>acadus_get_settings</code> only says whether each one is set.</li>
+<li><strong>Paths.</strong> File arguments are resolved inside the project, and Overleaf conflict resolutions
+  inside the sync root; anything that would escape them is refused.</li>
+</ul>
+<h2 id="not-exposed">Not exposed<a class="anchor" href="#not-exposed" title="Permanent link">#</a></h2>
+<ul>
+<li>Settings with no effect or that are UI bookkeeping (onboarding flags, dismissed hints).</li>
+<li>SyncTeX navigation and the PDF viewer, which only make sense on screen.</li>
+<li><code>args</code>, <code>env</code> and <code>cwd</code> of a producer: edit <code>.acadus/manifest.yaml</code> directly
+  (see <a href="manifest.html">Manifest</a>). Likewise, AI options beyond the settings
+  live in <code>.acadus/acadus.conf</code> (see <a href="ai-rewrites.html">AI rewrites</a>).</li>
+</ul>
+<p>See also: <a href="settings.html">Settings</a>, <a href="concepts.html">Concepts</a>, and acadus-kb's own
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/mcp.html">MCP server</a> and
+<a href="https://didactic-adventure-wn74pkr.pages.github.io/agents.html">agents</a> pages.</p>
+    
+  </article>
+  <nav class="pager"><a href="ai-rewrites.html"><span>previous</span>AI rewrites</a><a href="settings.html" style="text-align:right"><span>next</span>Settings</a></nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html" aria-current="page"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Getting started</b><span>docs/getting-started.md</span></div>
+    <h1 id="getting-started">Getting started<a class="anchor" href="#getting-started" title="Permanent link">#</a></h1>
+<p>This page takes you from installing the plugin to a regenerated value and a
+compiled PDF, in about ten minutes.</p>
+<h2 id="1-requirements">1. Requirements<a class="anchor" href="#1-requirements" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyCharm Professional 2025.3 to 2026.2 (builds 253 to 262)</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td>A Python interpreter configured for the project</td>
+<td>Running producers</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>Recording the commit behind each result</td>
+</tr>
+<tr>
+<td>A TeX distribution (TeX Live 2022 or later, MacTeX, or MiKTeX) with <code>latexmk</code> and <code>synctex</code></td>
+<td>Compiling, the PDF preview, SyncTeX</td>
+</tr>
+<tr>
+<td>The Claude Code CLI (<code>claude</code>), logged in</td>
+<td>Prose rewrites, template migration</td>
+</tr>
+<tr>
+<td><a href="https://plugins.jetbrains.com/plugin/9473-texify-idea">TeXiFy IDEA</a> (optional)</td>
+<td>Gutter markers, inspections, hover values, and the Regenerate intention in <code>.tex</code> files</td>
+</tr>
+<tr>
+<td>The bundled MCP Server plugin, enabled (optional)</td>
+<td>The <code>acadus_*</code> tools for agents; see <a href="agents.html">Agents</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/JetBrains-Research/acadus-exp">acadus-exp</a> (optional)</td>
+<td>Running producers on a remote target, runs that outlive the IDE, and experiments; see <a href="running.html">Running producers</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/JetBrains-Research/acadus-kb">acadus-kb</a> 1.1.0 or later, 2.0.0 for servers and subscriptions (optional)</td>
+<td>A knowledge base of the project's papers, and shared ones on an org server; see <a href="knowledge-base.html">Knowledge base</a></td>
+</tr>
+</tbody>
+</table>
+<p>The optional acadus-exp helper (<code>acadus_exp.artifact</code>) needs Python 3.12 or later.</p>
+<h2 id="2-install">2. Install<a class="anchor" href="#2-install" title="Permanent link">#</a></h2>
+<p>Acadus is an internal tool and is not on JetBrains Marketplace; each release
+attaches the plugin ZIP to its GitHub release.</p>
+<ol>
+<li>Download <code>Acadus-&lt;version&gt;.zip</code> from the
+   <a href="https://github.com/JetBrains-Research/acadus/releases">releases page</a>.</li>
+<li>Open <strong>Settings &gt; Plugins</strong>, click the gear icon, choose <strong>Install Plugin
+   from Disk…</strong>, select the ZIP, and restart PyCharm.</li>
+</ol>
+<p>To build it yourself, run <code>./gradlew buildPlugin</code> and install
+<code>build/distributions/Acadus-&lt;version&gt;.zip</code> the same way.</p>
+<p>The first time after installing, the <strong>Welcome to Acadus</strong> wizard configures
+the AI backend, the LaTeX engine, and an Overleaf token. The <strong>Acadus</strong> tool
+window sits on the right of the IDE. To check SyncTeX, run <code>synctex help</code> in a
+terminal; if it prints its usage, forward and inverse sync will work.</p>
+<h2 id="3-initialize-the-project">3. Initialize the project<a class="anchor" href="#3-initialize-the-project" title="Permanent link">#</a></h2>
+<p>Open <strong>Tools &gt; Acadus &gt; Initialize Research Project…</strong> (new projects can also start
+from the <strong>New Project</strong> wizard). It creates, where missing:</p>
+<ul>
+<li><code>.acadus/manifest.yaml</code> and <code>.acadus/acadus.conf</code>;</li>
+<li>the <code>data/</code>, <code>scripts/</code>, <code>results/</code>, and <code>figures/</code> folders;</li>
+<li>the manuscript folder with <code>acadus.sty</code> and either a plain <code>main.tex</code> or a
+  venue template (<a href="templates.html">Templates</a>);</li>
+<li>a <code>CLAUDE.md</code> section and <code>.claude/skills/acadus/SKILL.md</code>, which teach AI
+  agents the binding conventions and the <code>acadus_*</code> tools;</li>
+<li><code>.gitignore</code> entries and, if you choose, the acadus-exp line in
+  <code>requirements.txt</code>, an example producer, and <code>git init</code>.</li>
+</ul>
+<p>The dialog previews which files it will create, which it will extend, and which
+are already there.</p>
+<p><img alt="Initialize Research Project" src="images/initialize.png" /></p>
+<p>The result looks like this:</p>
+<pre><code>your-project/
+├── .acadus/
+│   ├── manifest.yaml           producers and artifacts
+│   ├── acadus.conf             project configuration (HOCON)
+│   ├── graph.json              provenance cache, rebuildable
+│   └── runs/                   one record per producer run
+├── .claude/                    agent skills and settings
+├── CLAUDE.md                   agent instructions
+├── acadus-values.tex           generated values
+├── data/  scripts/  results/  figures/
+└── paper/
+    ├── acadus.sty              the companion LaTeX package
+    └── main.tex
+</code></pre>
+<h2 id="4-register-a-producer">4. Register a producer<a class="anchor" href="#4-register-a-producer" title="Permanent link">#</a></h2>
+<p>Right-click your Python script and choose <strong>Acadus &gt; Register as Producer</strong>.
+The dialog lists the output-writing calls it found (<code>savefig</code>, <code>to_csv</code>,
+<code>json.dump</code>, and similar). Check the ones to declare and adjust each id, kind,
+and path. A value artifact also needs a selector into its output file, such as
+<code>$.accuracy</code>, or it renders nothing. <a href="artifacts.html">Artifacts</a> covers the
+other ways to declare them.</p>
+<h2 id="5-bind-a-value-in-the-manuscript">5. Bind a value in the manuscript<a class="anchor" href="#5-bind-a-value-in-the-manuscript" title="Permanent link">#</a></h2>
+<p>In a <code>.tex</code> file, replace a number that comes from the script with
+<code>\acadusvalue{&lt;artifact id&gt;}</code>, for example <code>\acadusvalue{accuracy}</code>. Bind a
+figure by putting <code>% acadus:figure id=&lt;artifact id&gt;</code> on the line before its
+<code>\includegraphics</code>. See <a href="manuscript.html">Manuscript</a>.</p>
+<h2 id="6-regenerate">6. Regenerate<a class="anchor" href="#6-regenerate" title="Permanent link">#</a></h2>
+<p>Click <strong>Regenerate All Stale Artifacts</strong>, the play button in the Acadus tool
+window's header, or use <strong>Tools &gt; Acadus</strong>.
+With TeXiFy, you can also press Alt+Enter on a stale binding and choose
+<strong>Regenerate and Propagate</strong>. Acadus reruns the script, writes the new value
+into <code>acadus-values.tex</code>, and records the run.</p>
+<h2 id="7-approve-the-rewrite">7. Approve the rewrite<a class="anchor" href="#7-approve-the-rewrite" title="Permanent link">#</a></h2>
+<p>A dialog shows the old and the proposed sentence as a diff. Approve or reject
+it; the number is updated either way.</p>
+<h2 id="8-compile">8. Compile<a class="anchor" href="#8-compile" title="Permanent link">#</a></h2>
+<p>After propagation, a notification says the PDF is out of date. Click
+<strong>Compile now</strong>, or <strong>Always compile automatically</strong>, which sets <strong>PDF sync</strong>
+to AUTO in <strong>Settings &gt; Tools &gt; Acadus</strong>. The <code>.tex</code> editor shows the PDF next
+to the source.</p>
+<h2 id="next">Next<a class="anchor" href="#next" title="Permanent link">#</a></h2>
+<ul>
+<li>Let an agent run the same loop: <a href="agents.html">Agents</a>.</li>
+<li>Keep the manuscript in Overleaf: <a href="overleaf.html">Overleaf</a>.</li>
+<li>Manage references from Zotero: <a href="references.html">References</a>.</li>
+<li>Start a knowledge base of the papers behind the project:
+  <a href="knowledge-base.html">Knowledge base</a>.</li>
+</ul>
+    
+  </article>
+  <nav class="pager"><a href="index.html"><span>previous</span>Overview</a><a href="concepts.html" style="text-align:right"><span>next</span>Concepts</a></nav>
+</main>
+</div>
+</body>
+</html>

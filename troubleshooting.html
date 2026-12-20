@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html" aria-current="page"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Troubleshooting</b><span>docs/troubleshooting.md</span></div>
+    <h1 id="troubleshooting">Troubleshooting<a class="anchor" href="#troubleshooting" title="Permanent link">#</a></h1>
+<h2 id="why-is-this-stale">Why is this stale?<a class="anchor" href="#why-is-this-stale" title="Permanent link">#</a></h2>
+<p>Right-click an artifact in the <strong>Issues</strong> tab, or a producer or artifact in
+the <strong>Provenance</strong> tab, and choose <strong>Explain Freshness</strong>. It
+shows each of the producer's artifacts with its staleness reason (a binding
+that shows an old value appears as a value mismatch), whether the recorded and
+current input hashes match, and the current hash of every input.
+Double-clicking an artifact in the Issues tab opens its binding.
+<a href="concepts.html#staleness">Concepts</a> lists the reasons.</p>
+<h2 id="where-the-logs-are">Where the logs are<a class="anchor" href="#where-the-logs-are" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A producer run's metadata, stdout, and stderr</td>
+<td><code>.acadus/runs/&lt;producer&gt;-&lt;timestamp&gt;.json</code>, <code>.out</code>, <code>.err</code>; the <strong>Runs</strong> tab opens them</td>
+</tr>
+<tr>
+<td>The plugin's log</td>
+<td><strong>Help &gt; Show Log in Finder/Explorer</strong></td>
+</tr>
+<tr>
+<td>The LaTeX compilation log</td>
+<td><code>&lt;root&gt;.log</code>, next to the root document</td>
+</tr>
+<tr>
+<td>Knowledge base runs</td>
+<td><code>.acadus-kb/runs/</code> inside the knowledge base folder</td>
+</tr>
+</tbody>
+</table>
+<h2 id="common-problems">Common problems<a class="anchor" href="#common-problems" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stale status does not update after regenerating</td>
+<td><strong>Reindex Provenance Graph</strong>, in the tool window's gear menu, rebuilds the graph from the manifest, run records, and <code>.tex</code> files</td>
+</tr>
+<tr>
+<td>The PDF preview is blank</td>
+<td>Compile first. Check that <code>latexmk</code> or your engine is on PATH; <strong>Validate</strong> next to the LaTeX engine in Settings checks it</td>
+</tr>
+<tr>
+<td>Compile fails with "Biber could not start" (macOS)</td>
+<td>TeX Live's universal biber unpacks itself with <code>lipo -extract_family</code>, which Xcode 27's lipo rejects. With the <code>LATEXMK</code> engine, Acadus makes a thin copy of biber once (<code>~/Library/Caches/Acadus/biber/</code>), checks that it runs, and compiles with it; a <code>.latexmkrc</code> that sets <code>$biber</code> still takes precedence. If the notification says Acadus could not work around it, the reason follows. <code>acadus_check_environment</code> reports biber and bibtex too</td>
+</tr>
+<tr>
+<td>Compile fails with "Biber failed" or "BibTeX failed"</td>
+<td>The bibliography step failed, so the PDF's citations are undefined. The message quotes the tool's error; the full story is in <code>&lt;root&gt;.blg</code></td>
+</tr>
+<tr>
+<td>SyncTeX does nothing</td>
+<td>Check that <code>synctex</code> is on PATH (<code>synctex help</code>) and recompile with Acadus, which passes <code>-synctex=1</code></td>
+</tr>
+<tr>
+<td>Every rewrite falls back to substitution</td>
+<td>With the Claude Code CLI backend, check that <code>claude</code> is on PATH and logged in; <strong>Validate</strong> next to <strong>Claude CLI path</strong> runs a real headless prompt. With HTTP, check the API key and the base URL. The notification says which it is</td>
+</tr>
+<tr>
+<td>An agent does not see the <code>acadus_*</code> tools</td>
+<td>Enable the bundled MCP Server plugin, turn the server on in <strong>Settings &gt; Tools &gt; MCP Server</strong>, and reconnect the agent</td>
+</tr>
+<tr>
+<td>Long agent calls time out</td>
+<td>Regenerating, compiling, migrating, and syncing can take minutes; raise the client's tool timeout (Claude Code reads <code>MCP_TOOL_TIMEOUT</code>, in milliseconds)</td>
+</tr>
+<tr>
+<td>A knowledge base problem</td>
+<td>See <a href="knowledge-base.html#troubleshooting">Knowledge base</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-limitations">Known limitations<a class="anchor" href="#known-limitations" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Limitation</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Includes are resolved statically</td>
+<td><code>\include{}</code>, <code>\input{}</code>, <code>\subfile{}</code>, and <code>\import{}</code> are followed as written; computed paths or includes inside complex conditionals may be missed. The compile check errs toward compiling too often, never too rarely</td>
+</tr>
+<tr>
+<td>Rewrites see one sentence</td>
+<td>By default the model sees only the sentence with the value; <code>acadus.ai.context = "paragraph"</code> adds the paragraph as read-only context (<a href="ai-rewrites.html">AI rewrites</a>)</td>
+</tr>
+<tr>
+<td>SyncTeX highlights can be a line off</td>
+<td>SyncTeX reports PDF point coordinates, and rounding can move the band by a line; the jump still lands in the right paragraph</td>
+</tr>
+<tr>
+<td>Pending reviews live in memory</td>
+<td>Proposed rewrites, Overleaf conflicts, and template migrations started by an agent are lost when the IDE restarts; regenerating, pulling, or preparing again recreates them</td>
+</tr>
+</tbody>
+</table>
+<h2 id="questions">Questions<a class="anchor" href="#questions" title="Permanent link">#</a></h2>
+<p><strong>Can I use Acadus without an API key?</strong> Yes. The default Claude Code CLI
+backend needs none, and without any backend rewrites fall back to replacing
+the number. Provenance tracking works the same either way.</p>
+<p><strong>Can I use a local model?</strong> Yes: the HTTP backend pointed at a local Ollama
+or LM Studio endpoint, with any non-empty API key. See
+<a href="ai-rewrites.html#endpoints">AI rewrites</a>.</p>
+<p><strong>What if I delete <code>.acadus/graph.json</code>?</strong> Acadus rebuilds the graph from the
+manifest at the next start. The fingerprints are lost, so every artifact shows
+as never produced until it is regenerated.</p>
+<p><strong>Is Acadus on JetBrains Marketplace?</strong> No. It is an internal JetBrains
+Research tool, released as a ZIP on GitHub; see
+<a href="getting-started.html#2-install">Getting started</a>.</p>
+    
+  </article>
+  <nav class="pager"><a href="settings.html"><span>previous</span>Settings</a></nav>
+</main>
+</div>
+</body>
+</html>

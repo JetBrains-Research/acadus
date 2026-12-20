@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html" aria-current="page"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Settings</b><span>docs/settings.md</span></div>
+    <h1 id="settings">Settings<a class="anchor" href="#settings" title="Permanent link">#</a></h1>
+<p>Open <strong>Settings &gt; Tools &gt; Acadus</strong> to configure the plugin. The page belongs to the project it was
+opened from, and project-level fields are saved to that project. Opened from <strong>Settings for New
+Projects</strong>, only the application-level fields are saved. The manuscript root, root document and
+generated values path entered here also seed projects that haven't been configured yet.</p>
+<p>The <strong>Skill Registry</strong> sub-page (<strong>Settings &gt; Tools &gt; Acadus &gt; Skill Registry</strong>, also <strong>Tools &gt; Acadus &gt;
+Open Skill Registry…</strong> and the <strong>AI agents</strong> line of the tool window's Overview) installs curated agent skills into <code>.claude/skills/</code>.</p>
+<p>AI agents read and change these settings with the <code>acadus_get_settings</code> and
+<code>acadus_update_setting</code> MCP tools, and store secrets with <code>acadus_set_secret</code>, which can't read
+them back (see <a href="agents.html">Agents</a>).</p>
+<h2 id="application-level-settings">Application-level settings<a class="anchor" href="#application-level-settings" title="Permanent link">#</a></h2>
+<p>These apply to all projects (stored in the IDE's own <code>acadus.xml</code>, not per-project).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Execution timeout</strong></td>
+<td>Maximum seconds a producer run or LaTeX compile may take, 1 to 3600 (default 300). For acadus-exp it applies to runs on a target that runs on this machine</td>
+</tr>
+<tr>
+<td><strong>Default runner</strong> (Runner)</td>
+<td><code>acadus-exp</code> (default) or <code>built-in</code>; used by every project that does not choose its own</td>
+</tr>
+<tr>
+<td><strong>Auto-regen on save</strong></td>
+<td>Regenerate fast producers when their inputs are saved (opt-in, default off)</td>
+</tr>
+<tr>
+<td><strong>Max run time for auto-regen (s)</strong></td>
+<td>Only auto-regen producers whose last run took at most this long, 1 to 300 (default 30)</td>
+</tr>
+<tr>
+<td><strong>Backend</strong> (AI rewrite)</td>
+<td><code>None</code> (textual substitution), <strong>Claude Code CLI</strong> (default), or <code>HTTP endpoint</code> (OpenAI-compatible). Both model backends run as <code>rewrite</code> jobs; see <a href="#agents">Agents</a></td>
+</tr>
+<tr>
+<td><strong>Claude CLI path</strong></td>
+<td>Path to the <code>claude</code> executable, or just <code>claude</code> to resolve it from PATH (default). Shown in the Agents group, on the <code>claude-cli</code> engine's row. Also used by <strong>Change Paper Template…</strong></td>
+</tr>
+<tr>
+<td><strong>Codex CLI path</strong></td>
+<td>Path to the <code>codex</code> executable, or just <code>codex</code> (default). Shown on the <code>codex-cli</code> engine's row</td>
+</tr>
+<tr>
+<td><strong>Claude CLI model</strong></td>
+<td>Model name passed to <code>claude --model</code> (default <code>claude-sonnet-5</code>)</td>
+</tr>
+<tr>
+<td><strong>Endpoint</strong></td>
+<td>Base URL for the OpenAI-compatible API (shown only when the backend is <code>HTTP endpoint</code>)</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td>Model name passed to the HTTP API (HTTP only)</td>
+</tr>
+<tr>
+<td><strong>API Key</strong></td>
+<td>Stored in the IDE password safe; never written to disk (HTTP only)</td>
+</tr>
+<tr>
+<td><strong>LaTeX engine</strong></td>
+<td><code>LATEXMK</code> (default), <code>PDFLATEX</code>, <code>XELATEX</code>, or <code>LUALATEX</code>, with <strong>Validate</strong> (checks the engine is on PATH) and <strong>Download / Install</strong> (opens the official TeX distribution page) buttons</td>
+</tr>
+<tr>
+<td><strong>acadus-kb executable</strong> (Knowledge base)</td>
+<td>The acadus-kb CLI; a bare name (default <code>acadus-kb</code>) is looked up on PATH and in <code>~/.local/bin</code></td>
+</tr>
+<tr>
+<td><strong>Budget per sync or add (USD)</strong> (Knowledge base)</td>
+<td>The most one knowledge base sync or add may spend on model calls (default 5). Agents can lower it for a run, never raise it</td>
+</tr>
+</tbody>
+</table>
+<h3 id="runner">Runner<a class="anchor" href="#runner" title="Permanent link">#</a></h3>
+<p><strong>Settings &gt; Tools &gt; Acadus &gt; Runner</strong> chooses what runs producers; see <a href="running.html">Running producers</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Runner for this project</strong></td>
+<td><code>Use the default</code>, <code>acadus-exp</code>, or <code>built-in</code>. Saved in the project's <code>.idea/acadus-runner.xml</code></td>
+</tr>
+<tr>
+<td><strong>Default runner</strong></td>
+<td>The runner of every project that uses the default (IDE-wide, default <code>acadus-exp</code>)</td>
+</tr>
+<tr>
+<td><strong>acadus-exp executable</strong></td>
+<td>A path or a bare name. Empty looks on <code>PATH</code>, in <code>~/.local/bin</code>, and in the project's <code>.venv/bin</code>; the page shows what it found and the version. A path that does not run is never replaced by another executable</td>
+</tr>
+<tr>
+<td><strong>Install acadus-exp</strong></td>
+<td>Runs <code>uv tool install git+https://github.com/JetBrains-Research/acadus-exp.git</code> when <code>uv</code> is available, else shows the command</td>
+</tr>
+</tbody>
+</table>
+<p>The target last used for each producer is kept in the workspace file (<code>.idea/workspace.xml</code>), which is not
+shared. Nothing switches the runner on its own: with acadus-exp selected and missing, runs stop with a message
+that offers to install it or to switch to the built-in runner.</p>
+<h3 id="agents">Agents<a class="anchor" href="#agents" title="Permanent link">#</a></h3>
+<p>Every call to a model or an agent is a job that has a <strong>role</strong>. <strong>Settings &gt; Tools &gt; Acadus &gt; Agents</strong>
+has three parts: the <strong>default engine</strong>, the <strong>engines</strong> (the program path of each CLI engine and a <strong>Check</strong>
+button), and one row per role with the <strong>engine</strong> and the <strong>model</strong> it uses. Engines are picked from the
+installed ones. A blank role engine means the default engine, and a blank model means the engine's own model.
+Nothing switches engine on its own.</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Runs</th>
+<th>Needs</th>
+<th>Program setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-cli</code></td>
+<td>The Claude Code CLI (<code>claude -p</code>): completion and agentic jobs, MCP servers, Claude Code skills</td>
+<td>A Claude Code login</td>
+<td><strong>Claude CLI path</strong></td>
+</tr>
+<tr>
+<td><code>codex-cli</code></td>
+<td>The OpenAI Codex CLI (<code>codex exec --json</code>): completion and agentic jobs, MCP servers, streamed events</td>
+<td>A Codex login (<code>codex login</code>), codex-cli 0.157 or later</td>
+<td><strong>Codex CLI path</strong></td>
+</tr>
+<tr>
+<td><code>openai-compatible</code></td>
+<td>Any OpenAI chat-completions endpoint: completion jobs only, JSON Schema replies</td>
+<td>An endpoint, a model and an API key (the AI Rewrite HTTP settings)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Check</strong> runs the engine's own test and shows the result next to the button, and changes nothing. For
+<code>claude-cli</code> it makes a real headless call. For <code>codex-cli</code> it reads <code>codex --version</code> and
+<code>codex login status</code>. For <code>openai-compatible</code> it sends a <code>GET</code> to the endpoint's <code>/models</code> with the key, using the
+endpoint and key as typed.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rewrite</code></td>
+<td>Prose rewrites when a bound value changes (<a href="ai-rewrites.html">AI rewrites</a>). Any engine that does completions</td>
+</tr>
+<tr>
+<td><code>template-migration</code></td>
+<td><strong>Change Paper Template…</strong>, which edits a copy of the manuscript. Needs an agentic engine (<code>claude-cli</code> or <code>codex-cli</code>)</td>
+</tr>
+<tr>
+<td><code>plan</code>, <code>implement</code></td>
+<td>Reserved for the implementation flow</td>
+</tr>
+<tr>
+<td><code>health-check</code></td>
+<td>Reserved</td>
+</tr>
+</tbody>
+</table>
+<p>A job that an engine cannot satisfy (an agentic job on <code>openai-compatible</code>, for example) fails
+before it starts, with a message that names the engine and what it lacks. If the configured engine is not
+installed or cannot start, the job fails with a message that names the engine and points here, and the
+feature reports it (rewrites fall back to plain substitution, as before).</p>
+<p>Settings from before roles existed keep working. With no <code>rewrite</code> row, the role follows the AI rewrite
+backend (Claude Code CLI maps to <code>claude-cli</code>, HTTP endpoint to <code>openai-compatible</code>) and uses the Claude CLI
+model setting or the HTTP model setting. A <code>rewrite</code> row wins over both. A <code>.acadus/acadus.conf</code> file can set
+<code>acadus.agents.default-engine</code> and <code>acadus.agents.roles.&lt;role&gt;.engine</code> and <code>.model</code>, and wins over the table.</p>
+<h4 id="permission-profiles">Permission profiles<a class="anchor" href="#permission-profiles" title="Permanent link">#</a></h4>
+<p>Every job has a profile, and each engine turns it into its own limits.</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th><code>claude-cli</code></th>
+<th><code>codex-cli</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read only</td>
+<td>Denies the tools <code>Edit</code>, <code>Write</code>, <code>NotebookEdit</code> and <code>Bash</code> (<code>--disallowedTools</code>). The CLI's headless default adds no approval</td>
+<td><code>--sandbox read-only</code></td>
+</tr>
+<tr>
+<td>Edit workspace</td>
+<td><code>--permission-mode bypassPermissions</code> with <code>Bash</code> denied: the agent edits files and cannot run commands</td>
+<td><code>--sandbox workspace-write</code>: writes stay in the workspace and there is no network. Commands run inside that sandbox, since Codex cannot deny the shell separately</td>
+</tr>
+<tr>
+<td>Edit and run</td>
+<td><code>--permission-mode bypassPermissions</code>, nothing denied</td>
+<td><code>--sandbox danger-full-access</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>codex exec</code> never asks for approval, so the sandbox is its whole limit. A job may allow a tool by name
+(<code>Bash(git status)</code> for <code>claude-cli</code>) to lift the rule of the same name; <code>codex-cli</code> ignores allowed tools and
+fails a job that has denied tools under any profile above read only, since it cannot enforce them. Completion jobs
+run with no tools: <code>--tools ""</code> on <code>claude-cli</code>, and the read-only sandbox with the shell tool and web search off on
+<code>codex-cli</code>. The <code>openai-compatible</code> engine has no tools to limit.</p>
+<h4 id="the-openai-compatible-engine">The OpenAI-compatible engine<a class="anchor" href="#the-openai-compatible-engine" title="Permanent link">#</a></h4>
+<p>It reads the endpoint, model, temperature and request timeout from the AI Rewrite HTTP settings (and
+<code>acadus.ai.http.*</code> in a <code>.acadus/acadus.conf</code> file) and the key from the same places as before. A model chosen on a
+role row wins over the model setting. A job with a JSON Schema asks for <code>response_format</code> of type <code>json_schema</code>.
+When the endpoint answers 400 and names the format, the engine asks for <code>json_object</code>, and then for plain text
+with the schema in the system prompt; the reply is checked against the schema in every case, and the format that
+worked is remembered for that endpoint and model until the IDE closes. A 400 that demands <code>max_completion_tokens</code>
+or rejects <code>temperature</code> is repaired the same way. A 429 or 5xx reply is retried twice. No message, event or job
+record holds the key or more of the endpoint than its scheme, host and port, since a gateway can put a secret in
+the URL path.</p>
+<p>Each job leaves a record in <code>.acadus/agent-jobs/&lt;job id&gt;.json</code> (not committed): the role, engine, model, prompt
+template and version, status, timings, token use and cost when the engine reports them, and any error. It holds
+no prompt text, reply, or key. AI agents read the records with <code>acadus_agent_jobs</code>, the engines with
+<code>acadus_agent_engines</code>, and change the settings with <code>acadus_get_settings</code> and <code>acadus_update_setting</code>
+(<code>agentDefaultEngine</code>, <code>agentEngine.&lt;role&gt;</code>, <code>agentModel.&lt;role&gt;</code>, <code>claudeCliExecutablePath</code>, <code>codexExecutablePath</code>).</p>
+<h3 id="implementation">Implementation<a class="anchor" href="#implementation" title="Permanent link">#</a></h3>
+<p>The settings of <a href="implementation.html">Implementation</a> jobs, under <strong>Settings &gt; Tools &gt; Acadus &gt; Implementation</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Worktree folder</strong></td>
+<td>Where each implement job gets its git worktree (<code>&lt;folder&gt;/&lt;plan id&gt;</code>). Per project. Empty means <code>&lt;project parent&gt;/.acadus-worktrees/&lt;project&gt;/</code>. It must be outside the project and is created when missing</td>
+</tr>
+<tr>
+<td><strong>Time limit (minutes)</strong></td>
+<td>How long an implement job may run before it is stopped and recorded as failed. Default 60</td>
+</tr>
+<tr>
+<td><strong>Cost limit (USD)</strong></td>
+<td>Passed to engines that can enforce a cost cap (<code>claude-cli</code> does). Default 10</td>
+</tr>
+<tr>
+<td><strong>MCP servers</strong></td>
+<td>Which servers the agent may use: the IDE's Acadus tools (when the IDE's MCP server is running), acadus-kb (started with <code>serve mcp --read-only</code>, which offers only tools that neither write nor cost money, for every engine; an older acadus-kb without that mode goes only to <code>claude-cli</code>, with its write tools denied, since other engines cannot deny tools by name), and <code>acadus-exp serve mcp</code> for the worktree</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>plan</code> and <code>implement</code> roles pick their engine and model in the Agents table.</p>
+<h2 id="project-level-settings-ideaacadusxml">Project-level settings (<code>.idea/acadus.xml</code>)<a class="anchor" href="#project-level-settings-ideaacadusxml" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Manuscript root</strong></td>
+<td>Folder holding the manuscript (default <code>paper/</code>): the Overleaf sync root, the template migration target, and the folder that gets the <strong>Acadus</strong> context menu. Bindings are found in every <code>.tex</code> file in the project</td>
+</tr>
+<tr>
+<td><strong>Paper template</strong></td>
+<td>Which bundled venue template (see <a href="templates.html">Templates</a>) this project was scaffolded with, or last migrated to. Set by initialization and <strong>Change Paper Template…</strong>, not a Settings field</td>
+</tr>
+<tr>
+<td><strong>Root document</strong> (LaTeX)</td>
+<td>Project-relative root <code>.tex</code> file. When set (and the file exists) it is the document Acadus compiles and checks, ahead of any detected one; a file's own <code>% !TEX root</code> comment still decides which root that file belongs to</td>
+</tr>
+<tr>
+<td><strong>Generated values file path</strong> (LaTeX)</td>
+<td>Project-relative path of the generated values file, default <code>acadus-values.tex</code>. <code>acadus.sty</code> only loads a file of that name, from the document's folder or one level up, so with any other path add <code>\input{&lt;path&gt;}</code> to the preamble yourself</td>
+</tr>
+<tr>
+<td><strong>PDF sync</strong> (LaTeX)</td>
+<td><code>OFF</code>, <code>NOTIFY</code> (default), or <code>AUTO</code></td>
+</tr>
+<tr>
+<td><strong>Overleaf git URL</strong></td>
+<td>The connected Overleaf project's git URL, normalized to <code>https://git.overleaf.com/&lt;project id&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Git token</strong> (Overleaf)</td>
+<td>Stored in the system keychain per remote URL, never written to a project file; saved only when a remote URL is set</td>
+</tr>
+<tr>
+<td><strong>Auto-pull interval (minutes, 0 = manual only)</strong></td>
+<td>0 to 1440; 0 disables periodic background pulling. Takes effect the next time the project opens</td>
+</tr>
+<tr>
+<td><strong>Local API base URL</strong> (Zotero)</td>
+<td>Base URL of the desktop client's local API (default <code>http://127.0.0.1:23119</code>)</td>
+</tr>
+<tr>
+<td><strong>Additional group ids</strong> (Zotero)</td>
+<td>Comma-separated fallback for a group library that doesn't show up via automatic discovery; usually left blank</td>
+</tr>
+<tr>
+<td><strong>.bib file path</strong> (Zotero)</td>
+<td>Where tracked references are propagated, relative to the LaTeX root document's directory (falling back to the manuscript root, then the project root, if no root document exists yet); default <code>references.bib</code></td>
+</tr>
+<tr>
+<td><strong>Worktree folder</strong> (Implementation)</td>
+<td>See <a href="#implementation">Implementation</a> above; stored per project</td>
+</tr>
+<tr>
+<td><strong>External knowledge base</strong></td>
+<td>Absolute path of a knowledge base outside the project, for you only; empty uses the in-project folder, <code>acadus.knowledge-base.path</code> in <code>.acadus/acadus.conf</code> (default <code>literature</code>). See <a href="knowledge-base.html">Knowledge base</a></td>
+</tr>
+<tr>
+<td><strong>Connection</strong> (Knowledge base)</td>
+<td>How the project reaches its knowledge base: <strong>Local folder</strong> (default), <strong>Command (Docker, SSH)</strong>, or <strong>Server</strong>. See <a href="knowledge-base.html#ways-to-reach-a-knowledge-base">Ways to reach a knowledge base</a></td>
+</tr>
+<tr>
+<td><strong>Command prefix</strong> (Knowledge base)</td>
+<td>Command connection: the program and arguments that run a command there, such as <code>docker exec -i roham-kb</code> or <code>ssh lab-box</code>; the acadus-kb arguments are appended. Quotes group an argument with spaces; no shell runs it</td>
+</tr>
+<tr>
+<td><strong>Knowledge base there</strong> (Knowledge base)</td>
+<td>Command connection: the knowledge base folder as that command sees it, such as <code>/kb</code></td>
+</tr>
+<tr>
+<td><strong>Server address</strong> (Knowledge base)</td>
+<td>An acadus-kb org server, such as <code>https://kb.example.org</code>; plain <code>http</code> only for <code>localhost</code>. Used by a server connection and for subscribing to shared knowledge bases</td>
+</tr>
+<tr>
+<td><strong>Access token</strong> (Knowledge base)</td>
+<td>A personal access token from the server's My tokens page, kept in the system keychain under the key <code>acadus.kb.pat:&lt;server address&gt;</code>. Empty keeps the stored one; typing replaces it. Never written to a project file, logged, or put on a command line</td>
+</tr>
+<tr>
+<td><strong>Knowledge base on the server</strong> (Knowledge base)</td>
+<td>Server connection: the knowledge base's slug, the last part of <code>&lt;server&gt;/kb/&lt;slug&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Test connection</strong>, <strong>Sign out</strong> (Knowledge base)</td>
+<td><strong>Test connection</strong> calls the server's <code>/api/me</code> and shows the account and the knowledge bases the token can read. <strong>Sign out</strong> removes the stored token</td>
+</tr>
+<tr>
+<td><strong>Shared knowledge bases</strong> (Knowledge base)</td>
+<td>The knowledge bases the token can read, with <strong>Refresh List</strong> and <strong>Update Subscriptions</strong>. Checked ones are written as <code>[[upstreams]]</code> in the personal knowledge base's <code>acadus-kb.toml</code> (needs a local folder connection and acadus-kb 2.0.0 or later). Apply other changes first: the button uses the saved address and token</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="overleaf.html">Overleaf</a> for the Overleaf settings, <a href="references.html">References</a>
+for the Zotero settings, and <a href="ai-rewrites.html">AI rewrites</a> for the HOCON layer that can override
+the AI backend settings above.</p>
+    
+  </article>
+  <nav class="pager"><a href="agents.html"><span>previous</span>Agents</a><a href="troubleshooting.html" style="text-align:right"><span>next</span>Troubleshooting</a></nav>
+</main>
+</div>
+</body>
+</html>

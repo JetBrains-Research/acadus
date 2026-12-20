@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepts#: Acadus</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="">
+<div class="page">
+<nav class="rail" aria-label="Documentation">
+  <a class="brand" href="index.html"><span class="word">Acadus<span>.</span></span><span class="sub">plugin 0.2.0 docs</span></a>
+  <a class="nav" href="index.html"><span class="n">01</span><span class="w">Overview</span></a>
+  <a class="nav" href="getting-started.html"><span class="n">02</span><span class="w">Getting started</span></a>
+  <a class="nav" href="concepts.html" aria-current="page"><span class="n">03</span><span class="w">Concepts</span></a>
+  <a class="nav" href="artifacts.html"><span class="n">04</span><span class="w">Artifacts</span></a>
+  <a class="nav" href="running.html"><span class="n">05</span><span class="w">Running producers</span></a>
+  <a class="nav" href="experiments.html"><span class="n">06</span><span class="w">Experiments</span></a>
+  <a class="nav" href="manifest.html"><span class="n">07</span><span class="w">Manifest</span></a>
+  <a class="nav" href="manuscript.html"><span class="n">08</span><span class="w">Manuscript</span></a>
+  <a class="nav" href="templates.html"><span class="n">09</span><span class="w">Templates</span></a>
+  <a class="nav" href="overleaf.html"><span class="n">10</span><span class="w">Overleaf</span></a>
+  <a class="nav" href="references.html"><span class="n">11</span><span class="w">References</span></a>
+  <a class="nav" href="knowledge-base.html"><span class="n">12</span><span class="w">Knowledge base</span></a>
+  <a class="nav" href="ideation.html"><span class="n">13</span><span class="w">Ideas and results</span></a>
+  <a class="nav" href="implementation.html"><span class="n">14</span><span class="w">Implementation</span></a>
+  <a class="nav" href="ai-rewrites.html"><span class="n">15</span><span class="w">AI rewrites</span></a>
+  <a class="nav" href="agents.html"><span class="n">16</span><span class="w">Agents</span></a>
+  <a class="nav" href="settings.html"><span class="n">17</span><span class="w">Settings</span></a>
+  <a class="nav" href="troubleshooting.html"><span class="n">18</span><span class="w">Troubleshooting</span></a>
+  <div class="rail-foot"><a href="https://didactic-adventure-wn74pkr.pages.github.io/">acadus-kb docs</a><br><a href="https://github.com/JetBrains-Research/acadus">source on GitHub</a><br>Apache 2.0 licensed</div>
+</nav>
+<main>
+  <article class="doc">
+    <div class="eyebrow"><b>Concepts</b><span>docs/concepts.md</span></div>
+    <h1 id="concepts">Concepts<a class="anchor" href="#concepts" title="Permanent link">#</a></h1>
+<p>Acadus keeps a provenance graph of a research project: the scripts that
+produce results, the results themselves, and the places in the manuscript
+that show them. This page describes that graph, how Acadus decides what is
+stale, and where each part shows up in the IDE.</p>
+<h2 id="the-graph">The graph<a class="anchor" href="#the-graph" title="Permanent link">#</a></h2>
+<pre><code>producer (scripts/train.py) ──writes──▶ artifact (fig_loss, acc)
+        ▲                                     │
+   inputs (data/, config)                bound by
+                                              ▼
+                              binding (\acadusvalue{acc} in paper/main.tex)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Producer</td>
+<td>A Python script declared in <code>.acadus/manifest.yaml</code>, with its inputs</td>
+</tr>
+<tr>
+<td>Artifact</td>
+<td>One output of a producer: a figure, or a value extracted from a JSON or CSV file</td>
+</tr>
+<tr>
+<td>Binding</td>
+<td>A place in the manuscript that shows an artifact</td>
+</tr>
+<tr>
+<td>Fingerprint</td>
+<td>What a producer's last run consumed and produced, and at which commit</td>
+</tr>
+<tr>
+<td>Staleness</td>
+<td>An artifact whose fingerprint no longer matches its inputs, its output, or its binding</td>
+</tr>
+</tbody>
+</table>
+<h3 id="producers">Producers<a class="anchor" href="#producers" title="Permanent link">#</a></h3>
+<p>A producer is a Python script (or, with acadus-exp, a command) declared in the <a href="manifest.html">manifest</a>. When
+it runs it writes one or more output files. Its inputs are the files it
+declares, plus the script itself and any arguments that name existing files.</p>
+<h3 id="artifacts">Artifacts<a class="anchor" href="#artifacts" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>figure</code></td>
+<td>An image or vector file (PDF, PNG, JPG, SVG, EPS, PGF, TikZ) included in the manuscript</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>A number or string extracted from a JSON or CSV file through a selector</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bindings">Bindings<a class="anchor" href="#bindings" title="Permanent link">#</a></h3>
+<p>A value binding is a <code>\acadusvalue{id}</code> macro; a figure binding is a
+<code>% acadus:figure id=</code> comment before an <code>\includegraphics</code>, or its <code>acadus=</code>
+option. Propagation writes values into a generated file and figures onto
+disk, so the author's <code>.tex</code> files are never rewritten. See
+<a href="manuscript.html">Manuscript</a>.</p>
+<h3 id="fingerprints">Fingerprints<a class="anchor" href="#fingerprints" title="Permanent link">#</a></h3>
+<p>Acadus stores one fingerprint per producer in <code>.acadus/graph.json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inputsHash</code></td>
+<td>SHA-256 over the declared inputs, the script, its <code>args</code> and <code>env</code>, and the environment identity: the interpreter's version and, when the project has a lockfile, its hash. No machine path is hashed, so the same inputs on another machine give the same hash</td>
+</tr>
+<tr>
+<td><code>outputsHash</code></td>
+<td>One hash per artifact: of the output file, or for a value with a selector, of its formatted value</td>
+</tr>
+<tr>
+<td><code>producedAtCommit</code></td>
+<td>The git commit at the time of the run</td>
+</tr>
+<tr>
+<td><code>producedAtIso</code></td>
+<td>When it ran</td>
+</tr>
+<tr>
+<td><code>producedDirty</code></td>
+<td>Whether the working tree had uncommitted changes</td>
+</tr>
+<tr>
+<td><code>fingerprintVersion</code></td>
+<td>Which rules computed <code>inputsHash</code>: <code>2</code> now. A fingerprint written by an earlier version has no such field, and reads as <code>1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The rules are the shared run format that acadus-exp specifies and the plugin follows, so a
+fingerprint means the same in both: <a href="https://github.com/JetBrains-Research/acadus-exp/blob/main/docs/run-format.md">Run format</a>.</p>
+<p>A fingerprint is always checked under the rules that wrote it. After an upgrade your existing
+fingerprints (version 1) keep checking as before and nothing turns stale; each producer moves to
+version 2 the next time it runs. A version 1 hash is never compared with a version 2 hash.</p>
+<p><code>graph.json</code> is a cache. Deleting it loses the fingerprints, so every
+artifact shows as never produced until it is regenerated.</p>
+<h2 id="staleness">Staleness<a class="anchor" href="#staleness" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Meaning</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INPUT_CHANGED</code></td>
+<td>An input changed since the last run</td>
+<td>Regenerate</td>
+</tr>
+<tr>
+<td><code>OUTPUT_MISSING</code></td>
+<td>The output file is gone</td>
+<td>Regenerate</td>
+</tr>
+<tr>
+<td><code>NEVER_PRODUCED</code></td>
+<td>The producer has never run</td>
+<td>Regenerate</td>
+</tr>
+<tr>
+<td><code>VALUE_MISMATCH</code></td>
+<td>The manuscript shows a different value than the artifact holds</td>
+<td>Propagate</td>
+</tr>
+<tr>
+<td><code>OUTPUT_DRIFTED</code></td>
+<td>Inputs unchanged, but the output changed, as after a run elsewhere</td>
+<td>Propagate from Current Outputs; see <a href="artifacts.html#runs-outside-the-ide">Artifacts</a></td>
+</tr>
+<tr>
+<td><code>FINGERPRINT_VERSION</code></td>
+<td>The fingerprint was written by a newer Acadus, whose rules this one does not know</td>
+<td>Regenerate, or update the plugin</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="The Issues tab after a change to the training script" src="images/issues.png" /></p>
+<p><strong>Explain Freshness</strong>, on any producer or artifact in the tool window, shows
+the reason and the hashes behind it; see <a href="troubleshooting.html">Troubleshooting</a>.</p>
+<h2 id="the-regeneration-loop">The regeneration loop<a class="anchor" href="#the-regeneration-loop" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Regenerate</strong> reruns the producers of stale artifacts in dependency
+   order and records each run in <code>.acadus/runs/</code>. Who runs them is the
+   <strong>runner</strong> setting: acadus-exp (default), locally or on a remote target, or
+   the plugin's built-in local runner. See <a href="running.html">Running producers</a>.</li>
+<li><strong>Propagate</strong> writes the new values into the generated values file and
+   updates the fingerprints.</li>
+<li><strong>Rewrite</strong>: for each value that changed, the AI backend proposes a new
+   wording of the sentence around it, for you to approve or reject. See
+   <a href="ai-rewrites.html">AI rewrites</a>.</li>
+<li><strong>Compile</strong>, on request or automatically, depending on <strong>PDF sync</strong>.</li>
+</ol>
+<h2 id="where-things-show-up">Where things show up<a class="anchor" href="#where-things-show-up" title="Permanent link">#</a></h2>
+<p>The <strong>Acadus</strong> tool window, on the right of the IDE:</p>
+<p><img alt="The Overview tab next to the manuscript" src="images/overview.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>Where the project stands, the <strong>Get Started</strong> checklist for a new project, and every area of Acadus with the action that starts it and a link to its documentation</td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td>Producers with their inputs, artifacts, and the files that use each artifact, with staleness inline; double-click opens it, right-click for <strong>Explain Freshness</strong></td>
+</tr>
+<tr>
+<td>Issues</td>
+<td>Everything that needs attention: stale artifacts and why, artifacts nothing in the manuscript uses, undeclared ids, and manifest problems</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>Producer run history with each run's state, runner, target, and scheduler detail; double-click opens its output; cancel and refresh a run from the context menu</td>
+</tr>
+<tr>
+<td>Zotero</td>
+<td>Search, browse, and tracked references; see <a href="references.html">References</a></td>
+</tr>
+</tbody>
+</table>
+<p>The header has <strong>Regenerate All Stale Artifacts</strong> and a help button that opens
+the documentation page for the open tab; F1 does the same. The gear menu has
+<strong>Reindex</strong>, the settings, the documentation, and <strong>About
+Acadus</strong>. Every action is also under <strong>Tools &gt; Acadus</strong>, and
+<strong>Help &gt; Acadus Documentation</strong> opens these pages. With TeXiFy installed, <code>.tex</code> files also get gutter markers, hover
+documentation and inlay hints for each bound value, and a staleness
+inspection.</p>
+<h2 id="the-code">The code<a class="anchor" href="#the-code" title="Permanent link">#</a></h2>
+<p>The plugin has four layers: IDE integration (tool window, gutter markers,
+inspections, actions), an engine of plain services (graph, manifest,
+bindings, staleness, propagation), adapters to the outside (the interpreter,
+git, Overleaf, Zotero, the AI backends, acadus-kb), and the agent tools
+on the IDE's MCP server. <code>CLAUDE.md</code> in the repository describes them.</p>
+    
+  </article>
+  <nav class="pager"><a href="getting-started.html"><span>previous</span>Getting started</a><a href="artifacts.html" style="text-align:right"><span>next</span>Artifacts</a></nav>
+</main>
+</div>
+</body>
+</html>
